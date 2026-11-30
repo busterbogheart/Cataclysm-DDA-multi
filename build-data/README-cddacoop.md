@@ -198,6 +198,9 @@ releases page and extract it into `Cddacoop/data/sound/` (so you have
 ## What works
 
 - Movement, melee combat, smashing terrain and furniture, pulping corpses
+- Auto-travel for both players: double-click, `V` menu travel, look-around `T` and overmap travel walk the
+  whole route and stop the way single-player does (a monster or NPC in the way, safe mode, or getting too far
+  from your partner)
 - Vehicle driving by client and host (including being a passenger)
 - Item pickup, drop, wear, wield, use (single-tile and adjacent)
 - Eating & drinking
@@ -207,9 +210,16 @@ releases page and extract it into `Cddacoop/data/sound/` (so you have
   repair
 - Host and client appear as NPC proxies in each other's world with
   correct clothing and skin tone
-- Monster sync with damage messages
-- Client ranged / thrown / spell damage forwarded and applied
-  server-side
+- Monster sync with damage messages and effects (slowed, downed, on fire, grabbed…)
+- Client ranged / thrown / spell damage forwarded and applied server-side
+- Magiclysm support!! — spells either player casts land in the shared world:
+  damage and effects on monsters and NPCs, heals and buffs on your partner,
+  summons, push/pull/knockback, charm/polymorph/banish, light spells and
+  teleports (refused if they'd take you too far from your partner)
+- The client shows world NPCs, dressed and moving the same as the host. Walk into one to ask them to step aside; hits, kills and status
+  effects count on both sides (no chat yet though)
+- Sound — gunshots, zombies and yelling in the host's world reach the joining
+  player (and can wake them up); monsters hear the joining player too
 - Field sync (blood, fire, acid)
 - Tile sync (terrain, furniture, items, graffiti)
 - Trap sync — client triggers traps server-side
@@ -231,8 +241,11 @@ releases page and extract it into `Cddacoop/data/sound/` (so you have
   it sorts into the zones the host actually drew
 - Quicksave — either player can trigger it, and both get an on-screen
   confirmation once the host's copy is up to date
-- Fast-forward — turns skip ahead when both players are in long waits or long activities
-- Co-op HUD — bottom-left panel showing partner name, movement mode, mood, worst-body-part HP bar,
+- Fast-forward — turns skip ahead when both players are in long waits, long
+  activities (anything taking more than about 10 in-game minutes), long spell casts or asleep
+- Partner's intended move — waiting for your turn? Press a direction and your
+  partner sees a small arrow on your char (default off; turn on at Options > Interface > "Show co-op partner's intended move")
+- Co-op HUD — bottom-left panel showing partner name, movement mode, mood, worst-body-part HP bar, mana,
   what your partner is actually doing (recipe name, batch count and progress, like
   `crafting bandage x5 12% ▶▶`, where the arrows mean fast-forward is engaged), and ping in ms
 - Partner menu co-op special actions — bump into your partner to open it: "*Tap on shoulder*"
@@ -256,8 +269,13 @@ releases page and extract it into `Cddacoop/data/sound/` (so you have
   your partner's copy of you — bionics don't. Passive CBM bonuses and active
   bionic powers won't apply to anything the host resolves on your behalf, so a
   heavily bionic character will underperform in shared combat.
-- **Sleep** should work, but isn't fully developed yet. Coordinate sleep times 
-  with your partner or expect the occasional issue.
+- **Client chatting to world NPCs** — the joining player can see and fight them,
+  but can't talk to, trade with or recruit them yet.
+- **The host's explosions** — the joining player doesn't see a host grenade or
+  explosion go off, just the aftermath.
+- **Sleep** works and fast-forwards, but has seen less play than the rest. Coordinate sleep times with your partner.
+- **Pulping one corpse together** isn't faster yet, and can be slower than the stronger player pulping alone.
+  Work separate corpses for now.
 
 ---
 
@@ -364,8 +382,15 @@ large scripted-effect/teleport power sets fall outside that model.
      non-dated heading, so Unreleased notes do NOT publish. At release, rename the
      heading to "### YYYY-MM-DD" and it publishes to the site + in-zip notes at once. -->
 
+### Unreleased
+- **Auto-travel works in co-op!** Double-click travel, `V` menu travel, look-around `T`, and overmap travel should now work for both players, and stop the same way SP does (monster or NPC in the way, or safe mode interrupting).
+- **Client player can pulp corpses**, including a percentage progress at the top and in your partner's co-op panel. When you both work the same pile, neither of you gets an early "You finished pulping" anymore.
+- **Rejoining keeps the host's world intact.** A client that saved, quit and rejoined after the host moved on could arrive to an area missing the host's items and furniture, and could push its own blank copy back to the host. Now the client gets the host's area as soon as it lands.
+- **Stairs are safe for the joining player.** Taking stairs as the client sometimes said "the way down becomes blocked off", which was false. The floor should now load correctly. 
+- **Duplicate/ghost monster fixes.** Walking or driving away from monsters and coming back could leave two copies of the same zombie or animal, or a frozen one that wasn't really there.  
+
 ### 2026-10-25
-- **MAGICLYSM support!!  🧙‍♀️ 👻 🔥 ❄️ ✨** A couple hundred hours and most of the last two months, and now it's here:
+- **MAGICLYSM support!!  🧙‍♀️ 👻 🔥 ❄️ ✨** A couple hundred hours and about two months of work... and now it's here:
     - Spells you cast on your partner (heals, buffs) actually reach them, at the correct spell level.
     - Teleports land where they should and stay there, unless it would mean breaking the reality bubble (the game 
     will warn "You can't teleport that far from…").
@@ -667,6 +692,8 @@ The co-op logs are the important ones:
     `cdda-mp-client.log` (paste `%USERPROFILE%` into Explorer's address bar)
   - **macOS/Linux:** `~/cdda-mp-server.log` or `~/cdda-mp-client.log` (your home
     directory — e.g. `/home/<you>/` on Linux, `/Users/<you>/` on macOS)
+- Each log starts a new file at 8 MB and keeps the previous part next to it as
+  `cdda-mp-server.log.1` / `cdda-mp-client.log.1`. Attach that one too if you have it.
 
 The standard CDDA logs help too especially for crashes:
 
