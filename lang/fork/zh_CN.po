@@ -8,104 +8,103 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: src/activity_actor.cpp:780
-msgid "Autodrive is disabled in multiplayer."
-msgstr "自动驾驶已于多人模式禁用"
-
-#: src/debug_menu.cpp:1063
+#: src/debug_menu.cpp:1064
 msgid "Spawn a random item"
 msgstr "生成随机物品"
 
-#: src/debug_menu.cpp:1069 src/debug_menu.cpp:4321
+#: src/debug_menu.cpp:1070 src/debug_menu.cpp:4325
 msgid "Spawn random monster"
 msgstr "生成随机怪物"
 
-#: src/debug_menu.cpp:4278
+#: src/debug_menu.cpp:4282
 msgid "Spawn random item"
 msgstr "生成随机物品"
 
-#: src/debug_menu.cpp:4298
+#: src/debug_menu.cpp:4302
 #, c-format
 msgid "Spawned random item: %s"
 msgstr "已生成随机物品：%s"
 
-#: src/debug_menu.cpp:4340
+#: src/debug_menu.cpp:4344
 #, c-format
 msgid "Spawned random monster: %s"
 msgstr "生成随机怪物：%s"
 
-#: src/debug_menu.cpp:4342
+#: src/debug_menu.cpp:4346
 #, c-format
 msgid "Could not spawn %s here."
 msgstr "无法在此处生成%s"
 
 #. ~ this string is for the progress display: %1$s is the activity verb and
 #. %2$d is the percent (number) complete.  %% is a literal percent sign.
-#: src/do_turn.cpp:635
+#: src/do_turn.cpp:665
 #, c-format
 msgid "%1$s: %2$d%%"
 msgstr "%1$s：%2$d%%"
 
-#: src/game.cpp:5368
+#: src/game.cpp:5378
 msgid "Tap on shoulder"
 msgstr "拍拍肩膀"
 
-#: src/game.cpp:5385
+#: src/game.cpp:5395
 msgid "Help with task"
 msgstr "协助完成工作"
 
-#: src/game.cpp:5389
+#: src/game.cpp:5399
 msgid "Pass item"
 msgstr "递交物品"
 
-#: src/game.cpp:5390
+#: src/game.cpp:5400
 msgid "High five"
 msgstr "击掌"
 
-#: src/game.cpp:5458
+#: src/game.cpp:5427
+msgid "Trade  (unavailable — their gear uses mods this world doesn't have)"
+msgstr ""
+
+#: src/game.cpp:5479
 #, c-format
 msgid "You push %s."
 msgstr "你推开了%s。"
 
-#: src/game.cpp:5485 src/game.cpp:5491
+#: src/game.cpp:5506 src/game.cpp:5512
 #, c-format
 msgid "You tap %s on the shoulder."
 msgstr "你拍了拍%s的肩膀。"
 
-#: src/game.cpp:5517
+#: src/game.cpp:5538
 #, c-format
 msgid "You join %s to help with their task."
 msgstr "你加入到了%s进行的任务之中。"
 
-#: src/handle_action.cpp:3141
+#: src/handle_action.cpp:3174
 #, c-format
 msgid "Now dropping items, %s to interrupt."
 msgstr "正在丢下物品，按 %s 中断。"
 
-#: src/handle_action.cpp:3207
+#: src/handle_action.cpp:3240
 #, c-format
 msgid "Now consuming, %s to interrupt."
 msgstr "正在进食/消耗，按 %s 中断。"
 
-#: src/handle_action.cpp:4109
+#: src/handle_action.cpp:4146
 msgid ""
 "Save and disconnect?  Your character is saved locally for next time.  The "
 "host will also save the shared world when you leave, so your progress there "
 "stays in sync."
 msgstr ""
-"存档并断开连接？您与主机都将进行一次存档，"
-"以确保您下次加入时的数据同步。"
-"您的角色数据将被保存在本地。"
+"存档并断开连接？您与主机都将进行一次存档，以确保您下次加入时的数据同步。您的"
+"角色数据将被保存在本地。"
 
-#: src/handle_action.cpp:4123
+#: src/handle_action.cpp:4160
 msgid ""
 "Save and quit?  This is the authoritative co-op save — the shared world will "
 "be saved.  Your partner will be disconnected."
 msgstr ""
-"存档并退出？鉴于此为CO-OP模式存档，您与客机"
-"都将进行一次存档，随后客机将被断开。"
+"存档并退出？鉴于此为CO-OP模式存档，您与客机都将进行一次存档，随后客机将被断"
+"开。"
 
-#: src/handle_action.cpp:4444
+#: src/handle_action.cpp:4483
 msgid "Waiting for partner — can't do that yet."
 msgstr "等待队友 — 无法进行该行为。"
 
@@ -283,7 +282,7 @@ msgstr ""
 "世界名称：“%2$s”\n"
 "请按任意键..."
 
-#: src/main_menu.cpp:1208 src/mp_gamestate.cpp:8465
+#: src/main_menu.cpp:1208 src/mp_gamestate.cpp:13839
 msgid "Co-op: join a session"
 msgstr "CO-OP：加入游戏"
 
@@ -303,6 +302,22 @@ msgstr "正在加入%2$s主持的世界“%1$s”"
 msgid "Load existing character"
 msgstr "加载存在数据的角色"
 
+#: src/main_menu.cpp:1260
+#, c-format
+msgid ""
+"None of your saved characters can join this host.\n"
+"\n"
+"Their worlds' mods don't match the host's:%s\n"
+"\n"
+"Start a new character instead, or match the mods on both sides."
+msgstr ""
+
+#. ~ %s is "needs: <mods>" and/or "missing: <mods>".
+#: src/main_menu.cpp:1289
+#, c-format
+msgid "(%s)"
+msgstr ""
+
 #. ~ %1$s is the passenger, %2$s is the player trying to get on the vehicle
 #: src/map.cpp:1691
 #, c-format
@@ -321,39 +336,42 @@ msgstr "你杀死了%s！"
 msgid "%1$s kills the %2$s!"
 msgstr "%1$s杀死了%2$s！"
 
-#: src/mp_gamestate.cpp:580
+#: src/mp_gamestate.cpp:839
 #, c-format
 msgid "port %d"
 msgstr "端口 %d"
 
-#: src/mp_gamestate.cpp:1016
+#: src/mp_gamestate.cpp:1589
 msgid "Partner"
 msgstr "同伴"
 
-#: src/mp_gamestate.cpp:1066
+#: src/mp_gamestate.cpp:1641
+msgid "sleeping"
+msgstr ""
+
+#: src/mp_gamestate.cpp:1684 src/mp_gamestate.cpp:1705
 #, c-format
 msgid "%1$s begins %2$s."
 msgstr "%1$s开始%2$s。"
 
-#: src/mp_gamestate.cpp:1071
+#: src/mp_gamestate.cpp:1689 src/mp_gamestate.cpp:1703
 #, c-format
 msgid "%1$s has finished %2$s."
 msgstr "%1$s完成了%2$s。"
 
-#: src/mp_gamestate.cpp:1273
+#: src/mp_gamestate.cpp:2077
 msgid ""
 "Partner not connected  (join IP address hidden, use keybind \"Copy co-op "
 "join address\")"
 msgstr ""
-"同伴尚未连接加入（连接IP被隐藏，请使用“复制CO-OP房间地址”"
-"快捷键获取地址）"
+"同伴尚未连接加入（连接IP被隐藏，请使用“复制CO-OP房间地址”快捷键获取地址）"
 
-#: src/mp_gamestate.cpp:1275
+#: src/mp_gamestate.cpp:2079
 #, c-format
 msgid "Partner not connected   %s"
 msgstr "同伴尚未连接加入 %s"
 
-#: src/mp_gamestate.cpp:1290
+#: src/mp_gamestate.cpp:2094
 msgid "Reconnecting to host…"
 msgstr "正在重连至主机..."
 
@@ -361,267 +379,343 @@ msgstr "正在重连至主机..."
 #. ~ (your count, then your partner's).  KEEP THE TRAILING SPACE — it
 #. ~ separates the label from the first number, which is printed
 #. ~ immediately after it in a different color.
-#: src/mp_gamestate.cpp:1468
+#: src/mp_gamestate.cpp:2300
 msgid "kills "
 msgstr "击杀数 "
 
-#: src/mp_gamestate.cpp:1738
+#: src/mp_gamestate.cpp:2570
 msgid "No co-op partner connected."
 msgstr "无CO-OP同伴连接加入。"
 
-#: src/mp_gamestate.cpp:1742
+#: src/mp_gamestate.cpp:2574
 msgid "Co-op chat: "
 msgstr "CO-OP聊天室："
 
-#: src/mp_gamestate.cpp:1783
+#: src/mp_gamestate.cpp:2620
 msgid "Join IP address copied to clipboard."
 msgstr "房间地址已复制到剪切板。"
 
-#: src/mp_gamestate.cpp:1784
+#: src/mp_gamestate.cpp:2621
 msgid "Couldn't copy to clipboard."
 msgstr "无法复制到剪切板。"
 
-#: src/mp_gamestate.cpp:1788
+#: src/mp_gamestate.cpp:2625
 msgid "Clipboard copy isn't available in this build."
 msgstr "当前版本的CO-OP无法将地址复制到剪切板。"
 
-#: src/mp_gamestate.cpp:1804
+#: src/mp_gamestate.cpp:2641
 msgid "Only the host has a join address to share."
 msgstr "只有主机可以获取房间地址。"
 
-#: src/mp_gamestate.cpp:1808
+#: src/mp_gamestate.cpp:2645
 msgid "Your partner is already connected."
 msgstr "你的同伴已连接加入。"
 
-#: src/mp_gamestate.cpp:2819
+#: src/mp_gamestate.cpp:5203
 msgid "Your partner disconnected."
 msgstr "你的同伴已断开连接。"
 
-#: src/mp_gamestate.cpp:3644
+#: src/mp_gamestate.cpp:6089
+#, c-format
+msgid ""
+"Your partner is carrying items this world doesn't have (%s).  Their gear "
+"won't show correctly — their character was made with mods this world isn't "
+"running."
+msgstr ""
+
+#. ~ %s is a list of mod ids the world uses that the co-op host isn't running.
+#: src/mp_gamestate.cpp:6160
+#, c-format
+msgid "needs: %s"
+msgstr ""
+
+#. ~ %s is a list of mod ids the co-op host runs that this world doesn't have.
+#: src/mp_gamestate.cpp:6164
+#, c-format
+msgid "missing: %s"
+msgstr ""
+
+#: src/mp_gamestate.cpp:6398
+#, fuzzy, c-format
+msgid "<npcname> can't displace the %s."
+msgstr "%1$s无法对%2$s造成伤害。"
+
+#: src/mp_gamestate.cpp:6414
+#, fuzzy, c-format
+msgid "<npcname> pushes the %s out of the way."
+msgstr "%s把你推开到一旁。"
+
+#: src/mp_gamestate.cpp:6417
+#, c-format
+msgid "<npcname> has no room to push the %s out of the way."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6425
+#, c-format
+msgid "<npcname> displaces the %s."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6428
+#, c-format
+msgid "<npcname> cannot move the %s out of the way."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6458 src/mp_gamestate.cpp:6468
+#, c-format
+msgid "<npcname> is blocked by %s."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6463
+#, fuzzy, c-format
+msgid "%s steps aside for you."
+msgstr "%s和你互换了位置。"
+
+#: src/mp_gamestate.cpp:6464
+#, c-format
+msgid "%s steps aside for <npcname>."
+msgstr ""
+
+#: src/mp_gamestate.cpp:7105
 msgid "Your partner is leaving.  The game has been saved."
 msgstr "你的同伴已离开房间。游戏已进行存档。"
 
-#: src/mp_gamestate.cpp:3655
+#: src/mp_gamestate.cpp:7116
 msgid "Your partner saved — the shared world was saved too."
 msgstr "你的同伴进行了存档。游戏已进行存档。"
 
-#: src/mp_gamestate.cpp:3716
+#: src/mp_gamestate.cpp:7180
 #, c-format
 msgid "%s reconnected."
 msgstr "%s已重连。"
 
-#: src/mp_gamestate.cpp:3720
+#: src/mp_gamestate.cpp:7184
 #, c-format
 msgid "%s has connected and joined the game."
 msgstr "%s已连接并加入游戏。"
 
-#: src/mp_gamestate.cpp:4450 src/mp_gamestate.cpp:9710
+#: src/mp_gamestate.cpp:8486 src/mp_gamestate.cpp:15660
 #, c-format
 msgid "%s swaps places with you."
 msgstr "%s和你互换了位置。"
 
-#: src/mp_gamestate.cpp:4475 src/mp_gamestate.cpp:9713
+#: src/mp_gamestate.cpp:8511 src/mp_gamestate.cpp:15663
 #, c-format
 msgid "%s pushes you out of the way."
 msgstr "%s把你推开到一旁。"
 
-#: src/mp_gamestate.cpp:4477
+#: src/mp_gamestate.cpp:8513
 #, c-format
 msgid "%s tries to push you but you have nowhere to go."
 msgstr "%s试图把你推开，但周围没有空间。"
 
-#: src/mp_gamestate.cpp:4499 src/mp_gamestate.cpp:9692
+#: src/mp_gamestate.cpp:8535 src/mp_gamestate.cpp:15642
 #, c-format
 msgid "%s taps you on the shoulder, snapping you out of your wait."
 msgstr "%s拍了拍你的肩膀，你从发呆中回过神来。"
 
-#: src/mp_gamestate.cpp:4502
+#: src/mp_gamestate.cpp:8538
 #, c-format
 msgid "%s taps you on the shoulder."
 msgstr "%s拍了拍你的肩膀。"
 
-#: src/mp_gamestate.cpp:4683
+#: src/mp_gamestate.cpp:8726
 #, c-format
 msgid ""
-"%s can't pulp corpses in co-op yet — not supported over the network.  The "
-"corpse is untouched."
+"%s's map is out of sync here, so the corpse wasn't pulped.  It is untouched."
 msgstr ""
-"受限于网络原因，CO-OP还无法做到让%s捣碎尸体。"
-"尸体毫发无伤。"
 
 #. ~ %1$s is the player smashing, %2$s is the monster name
-#: src/mp_gamestate.cpp:4703
+#: src/mp_gamestate.cpp:8746
 #, c-format
 msgid "%1$s smashes the %2$s to pieces!"
 msgstr "%1$s将%2$s捣成碎块！"
 
 #. ~ %1$s is the player smashing, %2$s is the monster name
-#: src/mp_gamestate.cpp:4707
+#: src/mp_gamestate.cpp:8750
 #, c-format
 msgid "%1$s strikes the %2$s."
 msgstr "%1$s击中了%2$s。"
 
 #. ~ %1$s is the player smashing, %2$s is the monster name
-#: src/mp_gamestate.cpp:4711
+#: src/mp_gamestate.cpp:8754
 #, c-format
 msgid "%1$s can't damage the %2$s."
 msgstr "%1$s无法对%2$s造成伤害。"
 
-#: src/mp_gamestate.cpp:4804
+#: src/mp_gamestate.cpp:8847
 #, c-format
 msgid "%s lets go of the controls."
 msgstr "%s放开了车辆的控制。"
 
 #. ~ %1$s is the player, %2$s is the vehicle name
-#: src/mp_gamestate.cpp:4847
+#: src/mp_gamestate.cpp:8890
 #, c-format
 msgid "%1$s takes control of the %2$s."
 msgstr "%1$s开始控制%2$s。"
 
 #. ~ %1$s is the player, %2$s is the vehicle name
-#: src/mp_gamestate.cpp:4858
+#: src/mp_gamestate.cpp:8901
 #, c-format
 msgid "%1$s can't start the %2$s's engine."
 msgstr "%1$s无法启动%2$s的引擎。"
 
 #. ~ %s is the vehicle name
-#: src/mp_gamestate.cpp:4861
+#: src/mp_gamestate.cpp:8904
 #, c-format
 msgid "You can't start the %s's engine."
 msgstr "你无法启动%s的引擎。"
 
-#: src/mp_gamestate.cpp:4865
+#: src/mp_gamestate.cpp:8908
 #, c-format
 msgid "%s can't drive from here — no controls."
 msgstr "由于身边没有载具控制器，%s无法驾驶载具。"
 
-#: src/mp_gamestate.cpp:4866
+#: src/mp_gamestate.cpp:8909
 msgid "You can't drive from here — no controls."
 msgstr "由于身边没有载具控制器，你无法驾驶载具。"
 
-#: src/mp_gamestate.cpp:4870
+#: src/mp_gamestate.cpp:8913
 #, c-format
 msgid "No vehicle here for %s to control."
 msgstr "没有%s可驾驶的载具。"
 
-#: src/mp_gamestate.cpp:4871
+#: src/mp_gamestate.cpp:8914
 msgid "No vehicle here to control."
 msgstr "没有可驾驶的载具。"
 
-#: src/mp_gamestate.cpp:4984
+#: src/mp_gamestate.cpp:9027
 #, c-format
 msgid "%s pulls a handbrake."
 msgstr "%s拉下了手刹。"
 
 #. ~ %1$s is the player, %2$s is the vehicle name
-#: src/mp_gamestate.cpp:4991
+#: src/mp_gamestate.cpp:9034
 #, c-format
 msgid "%1$s loses control of %2$s."
 msgstr "%1$s无法控制%2$s。"
 
-#: src/mp_gamestate.cpp:5024
+#: src/mp_gamestate.cpp:9067
 #, c-format
 msgid "%s turns off the engine and lets go of the controls."
 msgstr "%s关闭了引擎，并放开了控制。"
 
-#: src/mp_gamestate.cpp:5044
+#: src/mp_gamestate.cpp:9087
 #, c-format
 msgid "%s turns off the engine."
 msgstr "%s关闭了引擎。"
 
-#: src/mp_gamestate.cpp:5048
+#: src/mp_gamestate.cpp:9091
 #, c-format
 msgid "%s starts the engine."
 msgstr "%s启动了引擎。"
 
-#: src/mp_gamestate.cpp:5049
+#: src/mp_gamestate.cpp:9092
 msgid "You start the engine."
 msgstr "你启动了引擎。"
 
-#: src/mp_gamestate.cpp:5110
+#: src/mp_gamestate.cpp:9153
 #, c-format
 msgid "%s triggers the alarm!"
 msgstr "%s触发了警报！"
 
-#: src/mp_gamestate.cpp:5153
+#: src/mp_gamestate.cpp:9196
 #, c-format
 msgid "%s finds the wire that starts the engine."
 msgstr "%s找到了启动引擎的线路。"
 
-#: src/mp_gamestate.cpp:5157
+#: src/mp_gamestate.cpp:9200
 #, c-format
 msgid "%s finds a wire that looks like the right one."
 msgstr "%s找到一根像是能启动引擎的线路。"
 
-#: src/mp_gamestate.cpp:5244
+#: src/mp_gamestate.cpp:9287
 msgid "You stop what you were doing."
 msgstr "你停下了手头的工作。"
 
-#: src/mp_gamestate.cpp:5247
+#: src/mp_gamestate.cpp:9290
 msgid "You start sorting loot into the zones."
 msgstr "你开始将物资整理到对应的区域里。"
 
-#: src/mp_gamestate.cpp:7199
+#: src/mp_gamestate.cpp:12142
+#, fuzzy
+msgid ""
+"Your partner is past the edge of the simulated zone.  Auto move canceled."
+msgstr "你的同伴即将走出渲染范围（%d格）！提醒他停下或折返。"
+
+#: src/mp_gamestate.cpp:12277
+msgid "Autodrive is disabled in multiplayer."
+msgstr "自动驾驶已于多人模式禁用"
+
+#: src/mp_gamestate.cpp:12288
+msgid "Autopilot is disabled in multiplayer."
+msgstr "自动驾驶已于多人模式禁用"
+
+#: src/mp_gamestate.cpp:12358
 #, c-format
 msgid "You can no longer reach %s and stop treating them."
 msgstr "%s已离开你身边，你无法再为其治疗伤势。"
 
-#: src/mp_gamestate.cpp:7200
+#: src/mp_gamestate.cpp:12359
 msgid "your patient"
 msgstr "治疗对象"
 
-#: src/mp_gamestate.cpp:7482
+#: src/mp_gamestate.cpp:12751
 msgid "Your partner finished — you stop helping."
 msgstr "你的同伴已完成工作 — 你停止了协助。"
 
-#: src/mp_gamestate.cpp:7591
+#. ~ %s is the co-op partner's name.  First sentence is SP's dimensional-
+#. anchor message.
+#: src/mp_gamestate.cpp:12827
+#, c-format
+msgid "You feel a strange, inward force.  You can't teleport that far from %s."
+msgstr ""
+
+#: src/mp_gamestate.cpp:12915
 msgid ""
 "Co-op world saved — the authoritative save of the shared world and your "
 "partner's character.  (Your partner also keeps a local copy of their own "
 "character.)"
 msgstr ""
-"你与同伴的角色数据已存档至该世界（CO-OP模式）存档。"
-"（同伴的角色数据也有一份备份在客机本地。）"
+"你与同伴的角色数据已存档至该世界（CO-OP模式）存档。（同伴的角色数据也有一份备"
+"份在客机本地。）"
 
-#: src/mp_gamestate.cpp:7594
+#: src/mp_gamestate.cpp:12918
 msgid ""
 "Saved your character locally.  Asking the host to save the shared world so "
 "you stay in sync…"
-msgstr ""
-"已将您的角色数据保存至本地。正在提示主机进行存档，"
-"以确保数据同步..."
+msgstr "已将您的角色数据保存至本地。正在提示主机进行存档，以确保数据同步..."
 
-#: src/mp_gamestate.cpp:7798
+#: src/mp_gamestate.cpp:13164
 msgid "received template"
 msgstr "已获得预设"
 
-#: src/mp_gamestate.cpp:7929
+#: src/mp_gamestate.cpp:13299
 msgid "Listen port (CDDA_MP_PORT env override active)"
 msgstr "监听端口（已启用CDDA_MP_PORT环境覆盖）"
 
-#: src/mp_gamestate.cpp:7930
+#: src/mp_gamestate.cpp:13300
 msgid "Listen port (default 8080)"
 msgstr "监听端口（默认8080）"
 
 #. ~ %1$s is the wrong port, %2$s is original one entered
-#: src/mp_gamestate.cpp:7953
+#: src/mp_gamestate.cpp:13323
 #, c-format
 msgid "Invalid port \"%1$s\" — keeping %2$s."
 msgstr "无效端口\"%1$s\" — 保留%2$s。"
 
-#: src/mp_gamestate.cpp:7965
+#: src/mp_gamestate.cpp:13335
 msgid "Hide join IP address on game screen? (was hidden last session)"
 msgstr "于游戏画面隐藏房间的IP地址？（上次游戏选择隐藏）"
 
-#: src/mp_gamestate.cpp:7966
+#: src/mp_gamestate.cpp:13336
 msgid ""
 "Hide join IP address on game screen?  (recommended for streaming. bindable "
 "during play as \"Copy co-op join address\" "
 msgstr ""
-"于游戏画面隐藏房间的IP地址？（建议主播开启，"
-"通过“复制CO-OP房间地址”快捷键获取地址）"
+"于游戏画面隐藏房间的IP地址？（建议主播开启，通过“复制CO-OP房间地址”快捷键获取"
+"地址）"
 
-#: src/mp_gamestate.cpp:7990
+#: src/mp_gamestate.cpp:13360
 msgid ""
 "The game doesn't open the port until you're actually in the world, so anyone "
 "who tries before that just gets \"connection refused\", even if your address "
@@ -630,14 +724,19 @@ msgid ""
 "So finish world and character creation first.  Once you're in the world your "
 "partner can join."
 msgstr ""
-"游戏只在玩家进入世界后才会开放端口，在此之前"
-"客机即便输入正确的地址并尝试加入，也只会收到"
-"“连接拒绝”的提示。\n"
+"游戏只在玩家进入世界后才会开放端口，在此之前客机即便输入正确的地址并尝试加"
+"入，也只会收到“连接拒绝”的提示。\n"
 "\n"
-"请先完成创建世界和角色，待你进入世界后，你的"
-"同伴便可加入。"
+"请先完成创建世界和角色，待你进入世界后，你的同伴便可加入。"
 
-#: src/mp_gamestate.cpp:8130
+#: src/mp_gamestate.cpp:13480
+msgid ""
+"Can't join: the host didn't send its mod list.\n"
+"\n"
+"Rejoin once the host is in its world."
+msgstr ""
+
+#: src/mp_gamestate.cpp:13504
 #, c-format
 msgid ""
 "Can't join: the host is running mods you don't have installed:%s\n"
@@ -648,56 +747,56 @@ msgstr ""
 "\n"
 "请在安装对应模组后再尝试加入。"
 
-#: src/mp_gamestate.cpp:8158
+#: src/mp_gamestate.cpp:13532
 msgid "Couldn't prepare the co-op world."
 msgstr "无法准备CO-OP世界。"
 
-#: src/mp_gamestate.cpp:8180
+#: src/mp_gamestate.cpp:13554
 #, c-format
 msgid "Mod \"%s\" is not co-op compatible."
 msgstr "模组“%s”无法兼容CO-OP模式。"
 
-#: src/mp_gamestate.cpp:8184
+#: src/mp_gamestate.cpp:13558
 #, c-format
 msgid "Mod \"%s\" may break in co-op."
 msgstr "模组“%s”在CO-OP模式下可能引发问题。"
 
-#: src/mp_gamestate.cpp:8207
+#: src/mp_gamestate.cpp:13581
 msgid ""
 "Random NPCs are enabled — co-op can't sync them to the other player yet."
 msgstr "“生成随机NPC”已开启 — CO-OP暂时无法将它们同步到客机。"
 
-#: src/mp_gamestate.cpp:8302
+#: src/mp_gamestate.cpp:13676
 msgid "This world has co-op history"
 msgstr "该世界存在CO-OP模式的记录"
 
-#: src/mp_gamestate.cpp:8303
+#: src/mp_gamestate.cpp:13677
 msgid "Load as solo, or arm Host so your partner can Join?"
 msgstr "以单人模式加载存档，还是作为主机等待同伴加入？"
 
-#: src/mp_gamestate.cpp:8309
+#: src/mp_gamestate.cpp:13683
 msgid "Load solo"
 msgstr "单人模式"
 
-#: src/mp_gamestate.cpp:8310
+#: src/mp_gamestate.cpp:13684
 msgid "Arm Host (co-op)"
 msgstr "成为主机（CO-OP）"
 
-#: src/mp_gamestate.cpp:8445
+#: src/mp_gamestate.cpp:13819
 #, c-format
 msgid "Invalid port in '%s'."
 msgstr "无效端口（%s）"
 
-#: src/mp_gamestate.cpp:8475
+#: src/mp_gamestate.cpp:13849
 msgid "Enter new address…"
 msgstr "输入新地址..."
 
-#: src/mp_gamestate.cpp:8490
+#: src/mp_gamestate.cpp:13864
 msgid "Host address  (e.g. 192.168.1.5  or  100.64.0.5:8080)"
 msgstr "主持地址（如：192.168.1.5 或 100.64.0.5:8080）"
 
 #. ~ %1$s is the host address, %2$d is the port number
-#: src/mp_gamestate.cpp:8523
+#: src/mp_gamestate.cpp:13897
 #, c-format
 msgid ""
 "Could not reach %1$s:%2$d ...\n"
@@ -714,210 +813,236 @@ msgstr ""
 "无法访问 %1$s:%2$d...\n"
 "\n"
 "1. 请确认主机已经进入游戏\n"
-"2. 请确保主客机已连入同一网络或VPN，部分VPN（例如：Tailscale、Radmin）"
-"的“已连接”状态并不能保证双方联通，建议尝试主机的其他可用线路进行连接，或"
-"重启VPN以重置线路连接。\n"
-"3. 关闭商业VPN（例如：NordVPN、ExpressVPN，Proton等）。此类VPN将覆盖"
-"设备的端口，并将CO-OP的数据发送到VPN运营商而非你的同伴。\n"
+"2. 请确保主客机已连入同一网络或VPN，部分VPN（例如：Tailscale、Radmin）的“已连"
+"接”状态并不能保证双方联通，建议尝试主机的其他可用线路进行连接，或重启VPN以重"
+"置线路连接。\n"
+"3. 关闭商业VPN（例如：NordVPN、ExpressVPN，Proton等）。此类VPN将覆盖设备的端"
+"口，并将CO-OP的数据发送到VPN运营商而非你的同伴。\n"
 "4. 请确认地址是否正确，以及端口是否已于防火墙开放"
 
+#: src/mp_gamestate.cpp:13916
+#, c-format
+msgid "Waiting for the host to finish loading its world…  (%d s)"
+msgstr ""
+
 #. ~ %1$s is the host address, %2$d is the port number
-#: src/mp_gamestate.cpp:8540
+#: src/mp_gamestate.cpp:13928
 #, c-format
 msgid "Could not connect to %1$s:%2$d."
 msgstr "无法连接至 %1$s:%2$d。"
 
-#: src/mp_gamestate.cpp:8557
+#: src/mp_gamestate.cpp:13946
 msgid "Save as (optional label, e.g. 'Intel Mac' — blank to skip)"
 msgstr "备注名称（可选，例如：“英特尔Mac” — 不输入则跳过）"
 
-#: src/mp_gamestate.cpp:8569
+#: src/mp_gamestate.cpp:13958
 msgid "Co-op: armed — re-enter Host to pick world / character"
 msgstr "CO-OP：连接已建立 — 重新主持游戏以选择世界/角色"
 
-#: src/mp_gamestate.cpp:8571
+#: src/mp_gamestate.cpp:13960
 #, c-format
 msgid "Co-op: hosting on port %d — waiting for partner"
 msgstr "CO-OP：已于%d端口主持游戏 — 等待同伴"
 
-#: src/mp_gamestate.cpp:8575
+#: src/mp_gamestate.cpp:13964
 msgid "Co-op: connected to host — re-enter Join to pick character"
 msgstr "CO-OP：已连接至主机 — 重新加入以选择角色"
 
-#: src/mp_gamestate.cpp:8618
+#: src/mp_gamestate.cpp:14007
 msgid "You and your partner are close enough again."
 msgstr "同伴回到了你的身边。"
 
-#: src/mp_gamestate.cpp:8623
+#: src/mp_gamestate.cpp:14012
 #, c-format
 msgid ""
 "Your partner is getting far away (%d tiles).  Max safe range is about 60."
-msgstr ""
-"你的同伴正在逐渐走远（%d格）。最大安全距离为约60格。"
+msgstr "你的同伴正在逐渐走远（%d格）。最大安全距离为约60格。"
 
-#: src/mp_gamestate.cpp:8628
+#: src/mp_gamestate.cpp:14017
 #, c-format
 msgid ""
 "Your partner is near the edge of the simulated zone (%d tiles)!  Brake or "
 "turn around."
-msgstr ""
-"你的同伴即将走出渲染范围（%d格）！提醒他停下或折返。"
+msgstr "你的同伴即将走出渲染范围（%d格）！提醒他停下或折返。"
 
-#: src/mp_gamestate.cpp:8633
+#: src/mp_gamestate.cpp:14022
 #, c-format
 msgid ""
 "Your partner is past the edge (%d tiles)!  Vehicle physics will break — "
 "close the gap now."
-msgstr ""
-"你的同伴走出了渲染范围（%d格）！这将导致载具物理异常 — 立刻靠近彼此！"
+msgstr "你的同伴走出了渲染范围（%d格）！这将导致载具物理异常 — 立刻靠近彼此！"
 
-#: src/mp_gamestate.cpp:8748
+#: src/mp_gamestate.cpp:14184
 #, c-format
 msgid ""
 "Your partner went silent (>%d s) — connection lost.  They'll rejoin "
 "automatically if they reconnect."
 msgstr ""
-"你的同伴突然没了反应（>%d秒） — 连接已丢失。"
-"你的同伴将在重新连接后自动加入。"
+"你的同伴突然没了反应（>%d秒） — 连接已丢失。你的同伴将在重新连接后自动加入。"
 
-#: src/mp_gamestate.cpp:9338
+#: src/mp_gamestate.cpp:15174
 msgid "Your partner has died.  Waiting for them to respawn..."
 msgstr "你的同伴已死亡。等待其重生..."
 
-#: src/mp_gamestate.cpp:9352
+#. ~300 ms later took the PRE-JOIN branch ("link lost during the
+#. pre-JOIN window (character creation)") and never pushed connected:false —
+#. the client sat in a dead world forever after every clean host quit
+#. (measured 2026-11-16 17:33:13).  Left joined, the EOF takes the
+#. "reconnect disabled" branch → connected:false → remove_client_host_npc +
+#. "Lost connection to server."
+#: src/mp_gamestate.cpp:15196
 msgid "Your partner is leaving.  The session will end shortly."
 msgstr "你的同伴已离开。会话即将自动结束。"
 
-#: src/mp_gamestate.cpp:9359
+#: src/mp_gamestate.cpp:15203
 msgid ""
 "The host saved the shared world — your progress is in sync.  (Your inventory "
 "isn't fully mirrored to the host yet — known limitation.)"
 msgstr ""
-"主机已进行存档 — 已同步你的数据"
-"（已知限制 — 你的物品栏数据并未被主机完全保存。）"
+"主机已进行存档 — 已同步你的数据（已知限制 — 你的物品栏数据并未被主机完全保"
+"存。）"
 
-#: src/mp_gamestate.cpp:9470
+#: src/mp_gamestate.cpp:15342
+#, c-format
+msgid ""
+"Your partner traded items this world doesn't have (%s).  They were skipped "
+"because your worlds aren't running the same mods."
+msgstr ""
+
+#: src/mp_gamestate.cpp:15364
 msgid "Connection to host lost — reconnecting… (up to ~15s)"
 msgstr "与主机的连接丢失 — 正在重新连接...（至多~15秒）"
 
 #. ~ %1$d is the current attempt number, %2$d is the total or max attempts,
 #. like 1/5
-#: src/mp_gamestate.cpp:9486
+#: src/mp_gamestate.cpp:15380
 #, c-format
 msgid "Reconnecting to host… (try %1$d/%2$d)"
 msgstr "重新连接至主机...（%1$d/%2$d）"
 
-#: src/mp_gamestate.cpp:9495
+#: src/mp_gamestate.cpp:15389
 msgid ""
 "Couldn't join: the connection dropped during char creation and could not be "
 "re-established.  You are NOT in the host's game."
 msgstr ""
-"无法加入：连接于角色创建期间断开，且无法重新建立连接。"
-"你目前*不处于*主机主持的游戏内。"
+"无法加入：连接于角色创建期间断开，且无法重新建立连接。你目前*不处于*主机主持"
+"的游戏内。"
 
-#: src/mp_gamestate.cpp:9501
+#: src/mp_gamestate.cpp:15395
 msgid ""
 "If either player is running a commercial VPN, turn it off and try again."
-msgstr ""
-"主客机任意一方如若正在使用商业VPN，请将其关闭后重试。"
+msgstr "主客机任意一方如若正在使用商业VPN，请将其关闭后重试。"
 
-#: src/mp_gamestate.cpp:9506
+#: src/mp_gamestate.cpp:15400
 msgid "Couldn't reconnect to the host after several tries — connection lost."
 msgstr "多次尝试重新连接至主机失败 — 连接已丢失。"
 
-#: src/mp_gamestate.cpp:9511
+#: src/mp_gamestate.cpp:15405
 msgid "Reconnected to the host — resuming."
 msgstr "已重新连接至主机 — 继续游戏。"
 
-#: src/mp_gamestate.cpp:9540
+#: src/mp_gamestate.cpp:15439
 msgid "Lost connection to server."
 msgstr "与主机的连接已丢失。"
 
-#: src/mp_gamestate.cpp:9686 src/mp_gamestate.cpp:9703
+#: src/mp_gamestate.cpp:15636 src/mp_gamestate.cpp:15653
 msgid "Your partner"
 msgstr "你的同伴"
 
 #. ~ %d is the total damage taken across all body parts this tick.
-#: src/mp_gamestate.cpp:10118
+#: src/mp_gamestate.cpp:16450
 #, c-format
 msgid "You are hit for %d damage!"
 msgstr "你受到了%d点伤害。"
 
-#: src/mp_gamestate.cpp:11296
+#: src/mp_gamestate.cpp:18317
 msgid "You can't do that right now."
 msgstr "你目前无法进行该行为。"
 
-#: src/mp_gamestate.cpp:11301
+#: src/mp_gamestate.cpp:18322
 msgid "Direct your character"
 msgstr "教导你的角色"
 
-#: src/mp_gamestate.cpp:11304
+#: src/mp_gamestate.cpp:18325
 msgid "Sort loot into zones"
 msgstr "整理物资到对应区域"
 
-#: src/mp_gamestate.cpp:11305
+#: src/mp_gamestate.cpp:18326
 msgid "Stop what they're doing"
 msgstr "停下手头的工作"
 
-#: src/mp_gamestate.cpp:13544 src/mp_gamestate.cpp:13623
+#: src/mp_gamestate.cpp:21567 src/mp_gamestate.cpp:21648
 msgid "Your partner is not connected."
 msgstr "你的同伴尚未连接加入"
 
-#: src/mp_gamestate.cpp:13550
+#: src/mp_gamestate.cpp:21573
 msgid "You need to be adjacent to your partner."
 msgstr "你需要接近同伴。"
 
-#: src/mp_gamestate.cpp:13555
+#: src/mp_gamestate.cpp:21578
 msgid "Pass what?"
 msgstr "递交什么？"
 
-#: src/mp_gamestate.cpp:13555
+#: src/mp_gamestate.cpp:21578
 msgid "You have no items to pass."
 msgstr "你没有可递交的物品。"
 
 #. ~ %1$s is the item to pass, %2$s is the partner's name
-#: src/mp_gamestate.cpp:13571
+#: src/mp_gamestate.cpp:21596
 #, c-format
 msgid "You pass the %1$s to %2$s."
 msgstr "你将%1$s递交给%2$s。"
 
-#: src/mp_gamestate.cpp:13632
+#: src/mp_gamestate.cpp:21657
 msgid "You need to be adjacent to your partner to high-five."
 msgstr "你需要接近同伴才能和他击掌。"
 
-#: src/mp_gamestate.cpp:13640
+#: src/mp_gamestate.cpp:21665
 #, c-format
 msgid "%s is busy and leaves you hanging."
 msgstr "%s手头正忙，只能把你晾在一旁。"
 
 #. ~ %1$s is partner name, %2$s is the verb/activity they are doing
-#: src/mp_gamestate.cpp:13643
+#: src/mp_gamestate.cpp:21668
 #, c-format
 msgid "%1$s is busy %2$s and leaves you hanging."
 msgstr "%1$s正忙着%2$s，只能把你晾在一旁。"
 
-#: src/mp_gamestate.cpp:13659
+#: src/mp_gamestate.cpp:21684
 #, c-format
 msgid "You high-five %s!"
 msgstr "你和%s击了个掌！"
 
-#: src/mp_gamestate.cpp:13725
+#: src/mp_gamestate.cpp:21750
 #, c-format
 msgid "%s yells"
 msgstr "%s叫了你一身"
 
-#: src/mp_gamestate.cpp:13754
+#: src/mp_gamestate.cpp:21779
 #, c-format
 msgid "%s high-fives you!"
 msgstr "%s和你击了个掌！"
 
-#: src/mp_gamestate.cpp:13851
+#: src/mp_gamestate.cpp:21865
 msgid "Your partner marked a spot on the map."
 msgstr "你的同伴在地图上标出一格区块。"
 
-#: src/mp_gamestate.cpp:13863
+#: src/mp_gamestate.cpp:21877
 msgid "Your partner marked an area as dangerous."
 msgstr "你的同伴将地图上的一格区块标记为危险。"
+
+#: src/mp_magic.cpp:1038
+#, c-format
+msgid "Your magic reaches %s."
+msgstr ""
+
+#: src/mp_magic.cpp:1345
+#, c-format
+msgid ""
+"%1$s has %2$d hostile nearby and %3$s takes about %4$d turns.  Cast anyway?"
+msgid_plural ""
+"%1$s has %2$d hostiles nearby and %3$s takes about %4$d turns.  Cast anyway?"
+msgstr[0] ""
 
 #: src/mp_mod_compat.cpp:29
 msgid ""
@@ -925,9 +1050,8 @@ msgid ""
 "has not been vetted for co-op; it may desync or crash the joining player.  "
 "Both players must have the exact same mods installed."
 msgstr ""
-"CO-OP：未经过测试的第三方(自制)模组。"
-"未包含在游戏本体，因此CO-OP无法进行测试。存在潜在的数据不同步或闪退风险。"
-"主客机需要同时安装该模组游玩。"
+"CO-OP：未经过测试的第三方(自制)模组。未包含在游戏本体，因此CO-OP无法进行测"
+"试。存在潜在的数据不同步或闪退风险。主客机需要同时安装该模组游玩。"
 
 #: src/mp_mod_compat.cpp:55
 msgid ""
@@ -935,9 +1059,8 @@ msgid ""
 "separate dimensions; co-op shares one world and cannot place the two players "
 "in different dimensions."
 msgstr ""
-"CO-OP：不兼容的模组。"
-"浮空岛和地面为两个不同的维度。受限于CO-OP的机制，我们无法让两个玩家存在于"
-"不同的维度。"
+"CO-OP：不兼容的模组。浮空岛和地面为两个不同的维度。受限于CO-OP的机制，我们无"
+"法让两个玩家存在于不同的维度。"
 
 #: src/mp_mod_compat.cpp:60
 msgid ""
@@ -945,149 +1068,133 @@ msgid ""
 "generated instanced level; co-op's single shared map can't hold two players "
 "on different levels."
 msgstr ""
-"CO-OP：不兼容的模组。"
-"电梯会将玩家传送到随机生成的新层级。受限于CO-OP的机制，我们无法让两个玩家"
-"存在于不同的层级。"
+"CO-OP：不兼容的模组。电梯会将玩家传送到随机生成的新层级。受限于CO-OP的机制，"
+"我们无法让两个玩家存在于不同的层级。"
 
 #: src/mp_mod_compat.cpp:65
-msgid ""
-"CO-OP: NOT COMPATIBLE.  Leans heavily on teleport spells and scripted "
-"(effect-on-condition) effects that don't apply to the remote player, and "
-"long-range teleports break the shared map."
-msgstr ""
-"CO-OP：不兼容的模组。"
-"核心原因为传送法术和条件触发的效果脚本只对主机角色生效，同时长距离传送也与"
-"CO-OP“玩家共用同一区域”的联机机制冲突。"
-
-#: src/mp_mod_compat.cpp:70
 msgid ""
 "CO-OP: NOT COMPATIBLE.  Psionic powers are scripted and run only on your own "
 "client; teleportation powers break the shared map and self-heals desync from "
 "the host."
 msgstr ""
-"CO-OP：不兼容的模组。"
-"灵能的效果脚本仅对玩家本地生效，传送与“玩家共用区域”的联机机制冲突，来自"
-"灵能的自我治疗会引发主客机数据不同步。"
+"CO-OP：不兼容的模组。灵能的效果脚本仅对玩家本地生效，传送与“玩家共用区域”的联"
+"机机制冲突，来自灵能的自我治疗会引发主客机数据不同步。"
 
-#: src/mp_mod_compat.cpp:75
+#: src/mp_mod_compat.cpp:70
 msgid ""
 "CO-OP: NOT COMPATIBLE.  Built on Mind Over Matter, which is not co-op "
 "compatible."
-msgstr ""
-"CO-OP：不兼容的模组。"
-"该模组的前置“心胜于物”与CO-OP不兼容。"
+msgstr "CO-OP：不兼容的模组。该模组的前置“心胜于物”与CO-OP不兼容。"
 
-#: src/mp_mod_compat.cpp:80
+#: src/mp_mod_compat.cpp:75
 msgid ""
 "CO-OP: NOT COMPATIBLE.  Paraclesian, vampire and dream powers are scripted "
 "and run only on your own client, and several mechanics teleport you to "
 "separate maps (dream realm, pocket dungeons)."
 msgstr ""
-"CO-OP：不兼容的模组。"
-"源质裔、吸血鬼，和梦行者能力的效果脚本只在本地生效，且多个能力涉及将玩家"
-"传送到独立的地图（维度）。"
+"CO-OP：不兼容的模组。源质裔、吸血鬼，和梦行者能力的效果脚本只在本地生效，且多"
+"个能力涉及将玩家传送到独立的地图（维度）。"
 
-#: src/mp_mod_compat.cpp:85
+#: src/mp_mod_compat.cpp:80
 msgid ""
 "CO-OP: NOT COMPATIBLE.  Aftershock's distinctive map specials (the exoplanet "
 "start pads, alien biomes) aren't streamed host->client; the joining player's "
 "world generates its own terrain at the same coordinates, so the two players "
 "stand on completely different maps."
 msgstr ""
-"CO-OP：不兼容的模组。"
-"余波未尽的特殊地图（着陆台，外星群落等）无法从主机被同步至客机，导致客机"
-"会在本地也生成一份地图。两名玩家虽仍处于同一地图的同一区域，但周围的环境"
-"完全不同。"
+"CO-OP：不兼容的模组。余波未尽的特殊地图（着陆台，外星群落等）无法从主机被同步"
+"至客机，导致客机会在本地也生成一份地图。两名玩家虽仍处于同一地图的同一区域，"
+"但周围的环境完全不同。"
 
-#: src/mp_mod_compat.cpp:92
+#: src/mp_mod_compat.cpp:102
+msgid ""
+"CO-OP: supported.  Spells, summons, teleports and spell effects reach both "
+"players, on monsters and NPCs alike.  A teleport that would leave your "
+"partner too far behind is refused.  Both players must run the same mod list."
+msgstr ""
+
+#: src/mp_mod_compat.cpp:109
 msgid ""
 "CO-OP: may break.  Inherits Xedra Evolved's scripted powers, which don't "
 "apply to the remote player."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"涉及“Xedra 超进化”能力的效果脚本仅对主机角色生效。"
+"CO-OP：存在潜在问题的模组。涉及“Xedra 超进化”能力的效果脚本仅对主机角色生效。"
 
-#: src/mp_mod_compat.cpp:97
+#: src/mp_mod_compat.cpp:114
 msgid ""
 "CO-OP: may break.  Perk leveling is driven by kill events that aren't "
 "credited to the remote player, so the joining player gains no perks."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"由于游戏无法追踪客机玩家的“杀敌数”数据，导致客机无法触发升级。"
+"CO-OP：存在潜在问题的模组。由于游戏无法追踪客机玩家的“杀敌数”数据，导致客机无"
+"法触发升级。"
 
-#: src/mp_mod_compat.cpp:102
+#: src/mp_mod_compat.cpp:119
 msgid ""
 "CO-OP: may break.  Perk bonuses are applied by scripting that doesn't reach "
 "the remote player, so the joining player's bonuses won't apply in shared "
 "combat."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"武道绝学的效果通过本地脚本实现，导致客机来自该模组的加成无法被同步至主机"
-"进行计算。"
+"CO-OP：存在潜在问题的模组。武道绝学的效果通过本地脚本实现，导致客机来自该模组"
+"的加成无法被同步至主机进行计算。"
 
-#: src/mp_mod_compat.cpp:107
+#: src/mp_mod_compat.cpp:124
 msgid ""
 "CO-OP: may break.  Bionics aren't synced, so a joining player's passive "
 "bonuses and active bionic powers won't apply on the host."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"存在同步问题，客机角色的主动和被动效果和加成无法被同步至主机。"
+"CO-OP：存在潜在问题的模组。存在同步问题，客机角色的主动和被动效果和加成无法被"
+"同步至主机。"
 
-#: src/mp_mod_compat.cpp:112
+#: src/mp_mod_compat.cpp:129
 msgid ""
 "CO-OP: may break.  The mutagen-gland system runs only on your own client and "
 "won't sync to the remote player."
-msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"突变腺体效果只对主机角色生效。"
+msgstr "CO-OP：存在潜在问题的模组。突变腺体效果只对主机角色生效。"
 
-#: src/mp_mod_compat.cpp:117
+#: src/mp_mod_compat.cpp:134
 msgid ""
 "CO-OP: may break.  Spell effects run only on your own client; only direct "
 "damage reaches the shared world."
-msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"法术效果只在本地生效，只有直接伤害互通。"
+msgstr "CO-OP：存在潜在问题的模组。法术效果只在本地生效，只有直接伤害互通。"
 
-#: src/mp_mod_compat.cpp:122
+#: src/mp_mod_compat.cpp:139
 msgid ""
 "CO-OP: may break.  Some scripted effects (e.g. the immortal snail instant-"
 "kill) don't apply to the remote player."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"部分脚本效果（例如：触碰不朽之蜗的即死）对客机不生效。"
+"CO-OP：存在潜在问题的模组。部分脚本效果（例如：触碰不朽之蜗的即死）对客机不生"
+"效。"
 
-#: src/mp_mod_compat.cpp:127
+#: src/mp_mod_compat.cpp:144
 msgid ""
 "CO-OP: may break.  Infection applies correctly, but its status and death-"
 "warning UI may not show for the remote player."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"病毒本身运作正常，但客机无法看到角色的症状效果，以及即将死亡的提示弹窗。"
+"CO-OP：存在潜在问题的模组。病毒本身运作正常，但客机无法看到角色的症状效果，以"
+"及即将死亡的提示弹窗。"
 
-#: src/mp_mod_compat.cpp:132
+#: src/mp_mod_compat.cpp:149
 msgid ""
 "CO-OP: may break.  Pet ownership and control across two players is "
 "unresolved; the joining player's tamed pets may be uncontrollable."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"玩家间的驯服宠物归属和交互存在问题；客机驯服的宠物有概率不受控制。"
+"CO-OP：存在潜在问题的模组。玩家间的驯服宠物归属和交互存在问题；客机驯服的宠物"
+"有概率不受控制。"
 
-#: src/mp_mod_compat.cpp:147
+#: src/mp_mod_compat.cpp:164
 msgid ""
 "CO-OP: may break.  The scripted intro and the sleep-death mechanic run only "
 "on the host and are skipped for the remote player."
 msgstr ""
-"CO-OP：存在潜在问题的模组。"
-"开场脚本和梦境死亡机制只对主机生效，客机则将直接跳过。"
+"CO-OP：存在潜在问题的模组。开场脚本和梦境死亡机制只对主机生效，客机则将直接跳"
+"过。"
 
-#: src/mp_mod_compat.cpp:152
+#: src/mp_mod_compat.cpp:169
 msgid ""
 "CO-OP: minor issues.  Most works, but on-kill style buffs aren't credited to "
 "the remote player."
 msgstr ""
-"CO-OP：存在极小问题的模组。"
-"基本正常运行，但客机无法获得由杀敌触发的加成。"
+"CO-OP：存在极小问题的模组。基本正常运行，但客机无法获得由杀敌触发的加成。"
 
 #: src/newcharacter.cpp:2761
 #, c-format
@@ -1109,28 +1216,38 @@ msgstr "CO-OP界面位置"
 #: src/options.cpp:2061
 msgid ""
 "Which screen edge the co-op multiplayer partner HUD panel is drawn along."
-msgstr ""
-"决定CO-OP联机界面的绘制位置。"
+msgstr "决定CO-OP联机界面的绘制位置。"
 
-#: src/options.cpp:2541
+#: src/options.cpp:2068
+#, fuzzy
+msgid "Show co-op partner's intended move"
+msgstr "无CO-OP同伴连接加入。"
+
+#: src/options.cpp:2069
+msgid ""
+"Draw a faint grey arrow on the tile your co-op partner is about to step "
+"onto, while they are still waiting for their turn.  Purely a display hint; "
+"it changes nothing about the game."
+msgstr ""
+
+#: src/options.cpp:2548
 msgid "Fill vehicle gaps when turning"
 msgstr "填充斜向载具锯齿"
 
-#: src/options.cpp:2542
+#: src/options.cpp:2549
 msgid ""
 "If true, fill the staircase corners between vehicle parts at intermediate "
 "facings with small colored triangles, hiding the jagged rotation seam.  "
 "Disable for isometric tilesets or if it conflicts with custom sprite work."
 msgstr ""
-"启用后，载具在斜向朝向时，将生成带颜色的小三角形，对载具"
-"边缘的锯齿进行填充。"
+"启用后，载具在斜向朝向时，将生成带颜色的小三角形，对载具边缘的锯齿进行填充。"
 "如若使用等距贴图包，或与贴图包存在冲突，请禁用该功能。"
 
-#: src/options.cpp:3753
+#: src/options.cpp:3760
 msgid "NPCs not available in co-op mode yet."
 msgstr "NPC在CO-OP中尚不可用。"
 
-#: src/options.cpp:3801
+#: src/options.cpp:3808
 msgid ""
 "This option is locked in the co-op fork.\n"
 "\n"
@@ -1139,11 +1256,10 @@ msgid ""
 msgstr ""
 "该选项已于CO-OP禁用\n"
 "\n"
-"玩家间的世界设置必须保存相同 — 不同的世界设置将导致联机"
-"过程中的各种同步问题。"
+"玩家间的世界设置必须保存相同 — 不同的世界设置将导致联机过程中的各种同步问题。"
 
 #. ~ %s is the monster's name
-#: src/player_activity.cpp:519
+#: src/player_activity.cpp:533
 #, c-format
 msgid "Your partner is in danger! The %s is close!"
 msgstr "你的同伴陷入危险，%s正在与他纠缠！"
@@ -1161,15 +1277,11 @@ msgstr "CO-OP暂时无法同步门窗控制数据 — 请让你的同伴操作�
 msgid "Camera system isn't synced in co-op yet — ask your partner."
 msgstr "CO-OP暂时无法同步监控系统数据 — 请让你的同伴操作。"
 
-#: src/vehicle_use.cpp:569 src/vehicle_use.cpp:571 src/vehicle_use.cpp:908
-msgid "Autopilot is disabled in multiplayer."
-msgstr "自动驾驶已于多人模式禁用"
-
-#: src/vehicle_use.cpp:1890
+#: src/vehicle_use.cpp:1895
 msgid "Rack/unrack vehicles isn't synced in co-op yet"
 msgstr "CO-OP暂时无法同步摩托车托架数据"
 
-#: src/vehicle_use.cpp:1892
+#: src/vehicle_use.cpp:1897
 msgid "Ask your partner to rack or unrack vehicles for now."
 msgstr "请让你的同伴安装/卸下载具。"
 
@@ -1197,7 +1309,8 @@ msgid ""
 "<color_pink>CO-OP:</color> Bump into your partner to trade, pass an item, "
 "assist, or high-five."
 msgstr ""
-"<color_pink>CO-OP：</color>靠近你的同伴来和他交易、递交物品、协助工作，或和他击掌。"
+"<color_pink>CO-OP：</color>靠近你的同伴来和他交易、递交物品、协助工作，或和他"
+"击掌。"
 
 #. Co-op tip shown on the loading screen and main menu.
 #. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
@@ -1218,8 +1331,8 @@ msgid ""
 "<color_pink>CO-OP:</color> \"Pause\" ('5' or '.') is crucial for co-op.  It "
 "gives your partner moves/AP. And vice versa."
 msgstr ""
-"<color_pink>CO-OP：</color>“等待”(\"5\"或\".\")在CO-OP中尤为重要，你和同伴需要用"
-"它来互相补充对方的行动次数和行动点。"
+"<color_pink>CO-OP：</color>“等待”(\"5\"或\".\")在CO-OP中尤为重要，你和同伴需"
+"要用它来互相补充对方的行动次数和行动点。"
 
 #. Co-op tip shown on the loading screen and main menu.
 #. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
@@ -1229,8 +1342,8 @@ msgid ""
 "<color_pink>CO-OP:</color> The host runs the entire world simulation… So "
 "host with the faster machine w/ the better connection."
 msgstr ""
-"<color_pink>CO-OP：</color>游戏内的一切都由主机进行模拟计算。由设备更好更快的人"
-"作为主机游玩将更加顺畅。"
+"<color_pink>CO-OP：</color>游戏内的一切都由主机进行模拟计算。由设备更好更快的"
+"人作为主机游玩将更加顺畅。"
 
 #. Co-op tip shown on the loading screen and main menu.
 #. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
@@ -1251,8 +1364,30 @@ msgid ""
 "<color_pink>CO-OP:</color> Passenger in a car?  Try \"waiting several "
 "turns\" (`|`) to give your driver better control."
 msgstr ""
-"<color_pink>CO-OP：</color>坐车只能干等着？试试“等待多个回合”(\"|\")，来让"
-"你的司机有更好的驾驶体验。"
+"<color_pink>CO-OP：</color>坐车只能干等着？试试“等待多个回合”(\"|\")，来让你"
+"的司机有更好的驾驶体验。"
+
+#. Co-op tip shown on the loading screen and main menu.
+#. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
+#. the sentence after it.
+#: data/core/tips.json
+msgid ""
+"<color_pink>CO-OP:</color> Waiting for your turn?  Press a direction & your "
+"partner will see your THOUGHTS (Options>Interface>\"Show co-op partner's "
+"intended move\")."
+msgstr ""
+
+#. Co-op tip shown on the loading screen and main menu.
+#. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
+#. the sentence after it.
+#: data/core/tips.json
+#, fuzzy
+msgid ""
+"<color_pink>CO-OP:</color> No one to play with?  Find a partner in the #find-"
+"a-partner channel on our Discord (invite @ CDDACOOP.com/discord)."
+msgstr ""
+"<color_pink>CO-OP：</color>想要某些功能？发现了BUG？想要支持资助我们？来"
+"CDDACOOP.com（或Discord频道：CDDACOOP.com/discord)看看！"
 
 #. Co-op tip shown on the loading screen and main menu.
 #. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
@@ -1262,5 +1397,19 @@ msgid ""
 "<color_pink>CO-OP:</color> Feature requests? Bugs? Want to donate? Visit "
 "CDDACOOP.com (Discord invite @ CDDACOOP.com/discord)"
 msgstr ""
-"<color_pink>CO-OP：</color>想要某些功能？发现了BUG？想要支持资助我们？"
-"来CDDACOOP.com（或Discord频道：CDDACOOP.com/discord)看看！"
+"<color_pink>CO-OP：</color>想要某些功能？发现了BUG？想要支持资助我们？来"
+"CDDACOOP.com（或Discord频道：CDDACOOP.com/discord)看看！"
+
+#, c-format
+#~ msgid ""
+#~ "%s can't pulp corpses in co-op yet — not supported over the network.  The "
+#~ "corpse is untouched."
+#~ msgstr "受限于网络原因，CO-OP还无法做到让%s捣碎尸体。尸体毫发无伤。"
+
+#~ msgid ""
+#~ "CO-OP: NOT COMPATIBLE.  Leans heavily on teleport spells and scripted "
+#~ "(effect-on-condition) effects that don't apply to the remote player, and "
+#~ "long-range teleports break the shared map."
+#~ msgstr ""
+#~ "CO-OP：不兼容的模组。核心原因为传送法术和条件触发的效果脚本只对主机角色生"
+#~ "效，同时长距离传送也与CO-OP“玩家共用同一区域”的联机机制冲突。"

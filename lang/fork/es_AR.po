@@ -8,86 +8,86 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/activity_actor.cpp:780
-msgid "Autodrive is disabled in multiplayer."
-msgstr "Auto—manejar esta deshabilitado en multijugador."
-
-#: src/debug_menu.cpp:1063
+#: src/debug_menu.cpp:1064
 msgid "Spawn a random item"
 msgstr "Crear un objeto aleatorio"
 
-#: src/debug_menu.cpp:1069 src/debug_menu.cpp:4321
+#: src/debug_menu.cpp:1070 src/debug_menu.cpp:4325
 msgid "Spawn random monster"
 msgstr "Crear un monstruo aleatorio"
 
-#: src/debug_menu.cpp:4278
+#: src/debug_menu.cpp:4282
 msgid "Spawn random item"
 msgstr "Crear un objeto aleatorio"
 
-#: src/debug_menu.cpp:4298
+#: src/debug_menu.cpp:4302
 #, c-format
 msgid "Spawned random item: %s"
 msgstr "Creado objeto aleatorio: %s"
 
-#: src/debug_menu.cpp:4340
+#: src/debug_menu.cpp:4344
 #, c-format
 msgid "Spawned random monster: %s"
 msgstr "Creado monstruo aleatorio: %s"
 
-#: src/debug_menu.cpp:4342
+#: src/debug_menu.cpp:4346
 #, c-format
 msgid "Could not spawn %s here."
 msgstr "Incapaz de crear %s aca."
 
 #. ~ this string is for the progress display: %1$s is the activity verb and
 #. %2$d is the percent (number) complete.  %% is a literal percent sign.
-#: src/do_turn.cpp:635
+#: src/do_turn.cpp:665
 #, c-format
 msgid "%1$s: %2$d%%"
 msgstr "%1$s: %2$d%%"
 
-#: src/game.cpp:5368
+#: src/game.cpp:5378
 msgid "Tap on shoulder"
 msgstr "Tocarle el hombro"
 
-#: src/game.cpp:5385
+#: src/game.cpp:5395
 msgid "Help with task"
 msgstr "Ayudarle con la tarea"
 
-#: src/game.cpp:5389
+#: src/game.cpp:5399
 msgid "Pass item"
 msgstr "Pasarle objeto"
 
-#: src/game.cpp:5390
+#: src/game.cpp:5400
 msgid "High five"
 msgstr "Choque esos cinco"
 
-#: src/game.cpp:5458
+#: src/game.cpp:5427
+msgid "Trade  (unavailable — their gear uses mods this world doesn't have)"
+msgstr ""
+
+#: src/game.cpp:5479
 #, c-format
 msgid "You push %s."
 msgstr "Tu empujas a %s."
 
-#: src/game.cpp:5485 src/game.cpp:5491
+#: src/game.cpp:5506 src/game.cpp:5512
 #, c-format
 msgid "You tap %s on the shoulder."
 msgstr "Tu le tocas el hombro a %s."
 
-#: src/game.cpp:5517
+#: src/game.cpp:5538
 #, c-format
 msgid "You join %s to help with their task."
 msgstr "Tu te unes a %s para ayudarle."
 
-#: src/handle_action.cpp:3141
+#: src/handle_action.cpp:3174
 #, c-format
 msgid "Now dropping items, %s to interrupt."
 msgstr "Tirando objetos ahora, %s para interrumpir."
 
-#: src/handle_action.cpp:3207
+#: src/handle_action.cpp:3240
 #, c-format
 msgid "Now consuming, %s to interrupt."
 msgstr "Ahora consumiendo, %s para interrumpir."
 
-#: src/handle_action.cpp:4109
+#: src/handle_action.cpp:4146
 msgid ""
 "Save and disconnect?  Your character is saved locally for next time.  The "
 "host will also save the shared world when you leave, so your progress there "
@@ -97,7 +97,7 @@ msgstr ""
 "siguiente vez.  El host tambien guardara el mundo compartido cuando salis, "
 "asi tu progreso se mantiene sinchronizado."
 
-#: src/handle_action.cpp:4123
+#: src/handle_action.cpp:4160
 msgid ""
 "Save and quit?  This is the authoritative co-op save — the shared world will "
 "be saved.  Your partner will be disconnected."
@@ -105,7 +105,7 @@ msgstr ""
 "Guardar y salir? Este es un guardado autoritativo co—op — el mundo "
 "compartido sera guardado. Tu compa sera desconectado."
 
-#: src/handle_action.cpp:4444
+#: src/handle_action.cpp:4483
 msgid "Waiting for partner — can't do that yet."
 msgstr "Esperando a tu compa — No se puede hacer eso todavia."
 
@@ -283,7 +283,7 @@ msgstr ""
 "Mundo: \"%2$s\"\n"
 "Apreta una tecla para continuar."
 
-#: src/main_menu.cpp:1208 src/mp_gamestate.cpp:8465
+#: src/main_menu.cpp:1208 src/mp_gamestate.cpp:13839
 msgid "Co-op: join a session"
 msgstr "Co-op: unirse a una sesion"
 
@@ -303,6 +303,22 @@ msgstr "Uniendose a \"%1$s\" — el juego de %2$s"
 msgid "Load existing character"
 msgstr "Cargar personaje existente"
 
+#: src/main_menu.cpp:1260
+#, c-format
+msgid ""
+"None of your saved characters can join this host.\n"
+"\n"
+"Their worlds' mods don't match the host's:%s\n"
+"\n"
+"Start a new character instead, or match the mods on both sides."
+msgstr ""
+
+#. ~ %s is "needs: <mods>" and/or "missing: <mods>".
+#: src/main_menu.cpp:1289
+#, c-format
+msgid "(%s)"
+msgstr ""
+
 #. ~ %1$s is the passenger, %2$s is the player trying to get on the vehicle
 #: src/map.cpp:1691
 #, c-format
@@ -321,26 +337,30 @@ msgstr "Tu mataste a %s!"
 msgid "%1$s kills the %2$s!"
 msgstr "%1$s mato a %2$s!"
 
-#: src/mp_gamestate.cpp:580
+#: src/mp_gamestate.cpp:839
 #, c-format
 msgid "port %d"
 msgstr "puerto %d"
 
-#: src/mp_gamestate.cpp:1016
+#: src/mp_gamestate.cpp:1589
 msgid "Partner"
 msgstr "Compa"
 
-#: src/mp_gamestate.cpp:1066
+#: src/mp_gamestate.cpp:1641
+msgid "sleeping"
+msgstr ""
+
+#: src/mp_gamestate.cpp:1684 src/mp_gamestate.cpp:1705
 #, c-format
 msgid "%1$s begins %2$s."
 msgstr "%1$s comienza %2$s."
 
-#: src/mp_gamestate.cpp:1071
+#: src/mp_gamestate.cpp:1689 src/mp_gamestate.cpp:1703
 #, c-format
 msgid "%1$s has finished %2$s."
 msgstr "%1$s ha terminado %2$s."
 
-#: src/mp_gamestate.cpp:1273
+#: src/mp_gamestate.cpp:2077
 msgid ""
 "Partner not connected  (join IP address hidden, use keybind \"Copy co-op "
 "join address\")"
@@ -348,12 +368,12 @@ msgstr ""
 "Compa no conectado  (IP para unirse escondida, utiliza la tecla \"Copiar "
 "direccionpara unirse a co-op\")"
 
-#: src/mp_gamestate.cpp:1275
+#: src/mp_gamestate.cpp:2079
 #, c-format
 msgid "Partner not connected   %s"
 msgstr "Compa no conectado   %s"
 
-#: src/mp_gamestate.cpp:1290
+#: src/mp_gamestate.cpp:2094
 msgid "Reconnecting to host…"
 msgstr "Reconectandose al host…"
 
@@ -361,220 +381,300 @@ msgstr "Reconectandose al host…"
 #. ~ (your count, then your partner's).  KEEP THE TRAILING SPACE — it
 #. ~ separates the label from the first number, which is printed
 #. ~ immediately after it in a different color.
-#: src/mp_gamestate.cpp:1468
+#: src/mp_gamestate.cpp:2300
 msgid "kills "
 msgstr "muertes "
 
-#: src/mp_gamestate.cpp:1738
+#: src/mp_gamestate.cpp:2570
 msgid "No co-op partner connected."
 msgstr "Ningun compa de co-op conectado."
 
-#: src/mp_gamestate.cpp:1742
+#: src/mp_gamestate.cpp:2574
 msgid "Co-op chat: "
 msgstr "Chat co-op: "
 
-#: src/mp_gamestate.cpp:1783
+#: src/mp_gamestate.cpp:2620
 msgid "Join IP address copied to clipboard."
 msgstr "IP para unirse copiada al portapapeles."
 
-#: src/mp_gamestate.cpp:1784
+#: src/mp_gamestate.cpp:2621
 msgid "Couldn't copy to clipboard."
 msgstr "No se ha podido copiar al portapapeles."
 
-#: src/mp_gamestate.cpp:1788
+#: src/mp_gamestate.cpp:2625
 msgid "Clipboard copy isn't available in this build."
 msgstr "Copiar al portapapeles no esta disponible en esta version."
 
-#: src/mp_gamestate.cpp:1804
+#: src/mp_gamestate.cpp:2641
 msgid "Only the host has a join address to share."
 msgstr "Solamente el host tiene una direcion para unirse que compartir."
 
-#: src/mp_gamestate.cpp:1808
+#: src/mp_gamestate.cpp:2645
 msgid "Your partner is already connected."
 msgstr "Tu compa ya esta conectado."
 
-#: src/mp_gamestate.cpp:2819
+#: src/mp_gamestate.cpp:5203
 msgid "Your partner disconnected."
 msgstr "Tu compa se desconecto."
 
-#: src/mp_gamestate.cpp:3644
+#: src/mp_gamestate.cpp:6089
+#, c-format
+msgid ""
+"Your partner is carrying items this world doesn't have (%s).  Their gear "
+"won't show correctly — their character was made with mods this world isn't "
+"running."
+msgstr ""
+
+#. ~ %s is a list of mod ids the world uses that the co-op host isn't running.
+#: src/mp_gamestate.cpp:6160
+#, c-format
+msgid "needs: %s"
+msgstr ""
+
+#. ~ %s is a list of mod ids the co-op host runs that this world doesn't have.
+#: src/mp_gamestate.cpp:6164
+#, c-format
+msgid "missing: %s"
+msgstr ""
+
+#: src/mp_gamestate.cpp:6398
+#, fuzzy, c-format
+msgid "<npcname> can't displace the %s."
+msgstr "%1$s no puede dañar al %2$s. "
+
+#: src/mp_gamestate.cpp:6414
+#, fuzzy, c-format
+msgid "<npcname> pushes the %s out of the way."
+msgstr "%s te empuja fuera del camino."
+
+#: src/mp_gamestate.cpp:6417
+#, c-format
+msgid "<npcname> has no room to push the %s out of the way."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6425
+#, c-format
+msgid "<npcname> displaces the %s."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6428
+#, c-format
+msgid "<npcname> cannot move the %s out of the way."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6458 src/mp_gamestate.cpp:6468
+#, c-format
+msgid "<npcname> is blocked by %s."
+msgstr ""
+
+#: src/mp_gamestate.cpp:6463
+#, fuzzy, c-format
+msgid "%s steps aside for you."
+msgstr "%s cambia de lugares con vos."
+
+#: src/mp_gamestate.cpp:6464
+#, c-format
+msgid "%s steps aside for <npcname>."
+msgstr ""
+
+#: src/mp_gamestate.cpp:7105
 msgid "Your partner is leaving.  The game has been saved."
 msgstr "Tu compa se esta yendo.  El juego ha sido guardado."
 
-#: src/mp_gamestate.cpp:3655
+#: src/mp_gamestate.cpp:7116
 msgid "Your partner saved — the shared world was saved too."
 msgstr "Tu compa guardo — el mundo compartido fue guardado tambien."
 
-#: src/mp_gamestate.cpp:3716
+#: src/mp_gamestate.cpp:7180
 #, c-format
 msgid "%s reconnected."
 msgstr "%s se ha reconectado."
 
-#: src/mp_gamestate.cpp:3720
+#: src/mp_gamestate.cpp:7184
 #, c-format
 msgid "%s has connected and joined the game."
 msgstr "%s se ha conectado y unido al juego."
 
-#: src/mp_gamestate.cpp:4450 src/mp_gamestate.cpp:9710
+#: src/mp_gamestate.cpp:8486 src/mp_gamestate.cpp:15660
 #, c-format
 msgid "%s swaps places with you."
 msgstr "%s cambia de lugares con vos."
 
-#: src/mp_gamestate.cpp:4475 src/mp_gamestate.cpp:9713
+#: src/mp_gamestate.cpp:8511 src/mp_gamestate.cpp:15663
 #, c-format
 msgid "%s pushes you out of the way."
 msgstr "%s te empuja fuera del camino."
 
-#: src/mp_gamestate.cpp:4477
+#: src/mp_gamestate.cpp:8513
 #, c-format
 msgid "%s tries to push you but you have nowhere to go."
 msgstr "%s intenta empujarte pero no tienes a donde ir."
 
-#: src/mp_gamestate.cpp:4499 src/mp_gamestate.cpp:9692
+#: src/mp_gamestate.cpp:8535 src/mp_gamestate.cpp:15642
 #, c-format
 msgid "%s taps you on the shoulder, snapping you out of your wait."
 msgstr "%s te toca el hombro, espabilandote de tu espera."
 
-#: src/mp_gamestate.cpp:4502
+#: src/mp_gamestate.cpp:8538
 #, c-format
 msgid "%s taps you on the shoulder."
 msgstr "%s te toca en el hombro."
 
-#: src/mp_gamestate.cpp:4683
+#: src/mp_gamestate.cpp:8726
 #, c-format
 msgid ""
-"%s can't pulp corpses in co-op yet — not supported over the network.  The "
-"corpse is untouched."
+"%s's map is out of sync here, so the corpse wasn't pulped.  It is untouched."
 msgstr ""
-"%s no puede machacar cadaveres en co-op todavia. — no esta disponible "
-"online. El cadaver sigue sin tocar."
 
 #. ~ %1$s is the player smashing, %2$s is the monster name
-#: src/mp_gamestate.cpp:4703
+#: src/mp_gamestate.cpp:8746
 #, c-format
 msgid "%1$s smashes the %2$s to pieces!"
 msgstr "%1$s machaca el %2$s a pedazos!"
 
 #. ~ %1$s is the player smashing, %2$s is the monster name
-#: src/mp_gamestate.cpp:4707
+#: src/mp_gamestate.cpp:8750
 #, c-format
 msgid "%1$s strikes the %2$s."
 msgstr "%1$s le pega al %2$s"
 
 #. ~ %1$s is the player smashing, %2$s is the monster name
-#: src/mp_gamestate.cpp:4711
+#: src/mp_gamestate.cpp:8754
 #, c-format
 msgid "%1$s can't damage the %2$s."
 msgstr "%1$s no puede dañar al %2$s. "
 
-#: src/mp_gamestate.cpp:4804
+#: src/mp_gamestate.cpp:8847
 #, c-format
 msgid "%s lets go of the controls."
 msgstr "%s suelta los controles."
 
 #. ~ %1$s is the player, %2$s is the vehicle name
-#: src/mp_gamestate.cpp:4847
+#: src/mp_gamestate.cpp:8890
 #, c-format
 msgid "%1$s takes control of the %2$s."
 msgstr "%1$s toma control del %2$s."
 
 #. ~ %1$s is the player, %2$s is the vehicle name
-#: src/mp_gamestate.cpp:4858
+#: src/mp_gamestate.cpp:8901
 #, c-format
 msgid "%1$s can't start the %2$s's engine."
 msgstr "%1$s no puede arrancar el motor del %2$s."
 
 #. ~ %s is the vehicle name
-#: src/mp_gamestate.cpp:4861
+#: src/mp_gamestate.cpp:8904
 #, c-format
 msgid "You can't start the %s's engine."
 msgstr "No podes arrancar el motor del %s."
 
-#: src/mp_gamestate.cpp:4865
+#: src/mp_gamestate.cpp:8908
 #, c-format
 msgid "%s can't drive from here — no controls."
 msgstr "%s no puede conducir desde aca — no hay controles."
 
-#: src/mp_gamestate.cpp:4866
+#: src/mp_gamestate.cpp:8909
 msgid "You can't drive from here — no controls."
 msgstr "No podes conducir desde aca — no hay controles."
 
-#: src/mp_gamestate.cpp:4870
+#: src/mp_gamestate.cpp:8913
 #, c-format
 msgid "No vehicle here for %s to control."
 msgstr "No hay vehiculo aca para que %s controle."
 
-#: src/mp_gamestate.cpp:4871
+#: src/mp_gamestate.cpp:8914
 msgid "No vehicle here to control."
 msgstr "No hay vehiculo aca para controlar."
 
-#: src/mp_gamestate.cpp:4984
+#: src/mp_gamestate.cpp:9027
 #, c-format
 msgid "%s pulls a handbrake."
 msgstr "%s usa el freno de mano."
 
 #. ~ %1$s is the player, %2$s is the vehicle name
-#: src/mp_gamestate.cpp:4991
+#: src/mp_gamestate.cpp:9034
 #, c-format
 msgid "%1$s loses control of %2$s."
 msgstr "%1$s pierde control del %2$s."
 
-#: src/mp_gamestate.cpp:5024
+#: src/mp_gamestate.cpp:9067
 #, c-format
 msgid "%s turns off the engine and lets go of the controls."
 msgstr "%s apaga el motor y suelta los controles."
 
-#: src/mp_gamestate.cpp:5044
+#: src/mp_gamestate.cpp:9087
 #, c-format
 msgid "%s turns off the engine."
 msgstr "%s apaga el motor."
 
-#: src/mp_gamestate.cpp:5048
+#: src/mp_gamestate.cpp:9091
 #, c-format
 msgid "%s starts the engine."
 msgstr "%s prende el motor."
 
-#: src/mp_gamestate.cpp:5049
+#: src/mp_gamestate.cpp:9092
 msgid "You start the engine."
 msgstr "Vos prendes el motor."
 
-#: src/mp_gamestate.cpp:5110
+#: src/mp_gamestate.cpp:9153
 #, c-format
 msgid "%s triggers the alarm!"
 msgstr "%s acciona la alarma!"
 
-#: src/mp_gamestate.cpp:5153
+#: src/mp_gamestate.cpp:9196
 #, c-format
 msgid "%s finds the wire that starts the engine."
 msgstr "%s encuentra el cable que prende el motor."
 
-#: src/mp_gamestate.cpp:5157
+#: src/mp_gamestate.cpp:9200
 #, c-format
 msgid "%s finds a wire that looks like the right one."
 msgstr "%s encuentra un cable que luce como el correcto."
 
-#: src/mp_gamestate.cpp:5244
+#: src/mp_gamestate.cpp:9287
 msgid "You stop what you were doing."
 msgstr "Vos detenes lo que estabas haciendo."
 
-#: src/mp_gamestate.cpp:5247
+#: src/mp_gamestate.cpp:9290
 msgid "You start sorting loot into the zones."
 msgstr "Vos empezas a organizar cosas en las zonas."
 
-#: src/mp_gamestate.cpp:7199
+#: src/mp_gamestate.cpp:12142
+#, fuzzy
+msgid ""
+"Your partner is past the edge of the simulated zone.  Auto move canceled."
+msgstr ""
+"Tu compa esta cerca del borde de la zona simulada (%d casillas)! Frena o da "
+"la vuelta."
+
+#: src/mp_gamestate.cpp:12277
+msgid "Autodrive is disabled in multiplayer."
+msgstr "Auto—manejar esta deshabilitado en multijugador."
+
+#: src/mp_gamestate.cpp:12288
+msgid "Autopilot is disabled in multiplayer."
+msgstr "El autopiloto esta deshabilitado en multijugador."
+
+#: src/mp_gamestate.cpp:12358
 #, c-format
 msgid "You can no longer reach %s and stop treating them."
 msgstr "Vos ya no sos capaz de alcanzar a %s y dejas de curarlos."
 
-#: src/mp_gamestate.cpp:7200
+#: src/mp_gamestate.cpp:12359
 msgid "your patient"
 msgstr "tu paciente"
 
-#: src/mp_gamestate.cpp:7482
+#: src/mp_gamestate.cpp:12751
 msgid "Your partner finished — you stop helping."
 msgstr "Tu compa termino — dejas de ayudar."
 
-#: src/mp_gamestate.cpp:7591
+#. ~ %s is the co-op partner's name.  First sentence is SP's dimensional-
+#. anchor message.
+#: src/mp_gamestate.cpp:12827
+#, c-format
+msgid "You feel a strange, inward force.  You can't teleport that far from %s."
+msgstr ""
+
+#: src/mp_gamestate.cpp:12915
 msgid ""
 "Co-op world saved — the authoritative save of the shared world and your "
 "partner's character.  (Your partner also keeps a local copy of their own "
@@ -584,7 +684,7 @@ msgstr ""
 "personaje de tu compa.  (Tu compa tambien tiene una copia local de su propio "
 "personaje.)"
 
-#: src/mp_gamestate.cpp:7594
+#: src/mp_gamestate.cpp:12918
 msgid ""
 "Saved your character locally.  Asking the host to save the shared world so "
 "you stay in sync…"
@@ -592,31 +692,31 @@ msgstr ""
 "Guardaste tu personaje localmente.  Preguntandole al host que guarde el "
 "mundo compartido asi se mantienen en sync…"
 
-#: src/mp_gamestate.cpp:7798
+#: src/mp_gamestate.cpp:13164
 msgid "received template"
 msgstr "recibido plantilla"
 
-#: src/mp_gamestate.cpp:7929
+#: src/mp_gamestate.cpp:13299
 msgid "Listen port (CDDA_MP_PORT env override active)"
 msgstr "Puerto escuchando (CDDA_MP_PORT env sobreescrito activo)"
 
-#: src/mp_gamestate.cpp:7930
+#: src/mp_gamestate.cpp:13300
 msgid "Listen port (default 8080)"
 msgstr "Puerto escuchando (por defecto 8080)"
 
 #. ~ %1$s is the wrong port, %2$s is original one entered
-#: src/mp_gamestate.cpp:7953
+#: src/mp_gamestate.cpp:13323
 #, c-format
 msgid "Invalid port \"%1$s\" — keeping %2$s."
 msgstr "Puerto invalido \"%1$s\" — manteniendo %2$s."
 
-#: src/mp_gamestate.cpp:7965
+#: src/mp_gamestate.cpp:13335
 msgid "Hide join IP address on game screen? (was hidden last session)"
 msgstr ""
 "Esconder la direccion de IP en la pantalla del juego? (fue escondida la "
 "ultima sesion)"
 
-#: src/mp_gamestate.cpp:7966
+#: src/mp_gamestate.cpp:13336
 msgid ""
 "Hide join IP address on game screen?  (recommended for streaming. bindable "
 "during play as \"Copy co-op join address\" "
@@ -625,7 +725,7 @@ msgstr ""
 "stream. keybindable durante el juego como \"Copiar direccion para unirse a "
 "co-op\")"
 
-#: src/mp_gamestate.cpp:7990
+#: src/mp_gamestate.cpp:13360
 msgid ""
 "The game doesn't open the port until you're actually in the world, so anyone "
 "who tries before that just gets \"connection refused\", even if your address "
@@ -641,7 +741,14 @@ msgstr ""
 "Asi que acaba el mundo y personaje primeros.  Una vez que estes metido en el "
 "mundo tu compa se puede unir."
 
-#: src/mp_gamestate.cpp:8130
+#: src/mp_gamestate.cpp:13480
+msgid ""
+"Can't join: the host didn't send its mod list.\n"
+"\n"
+"Rejoin once the host is in its world."
+msgstr ""
+
+#: src/mp_gamestate.cpp:13504
 #, c-format
 msgid ""
 "Can't join: the host is running mods you don't have installed:%s\n"
@@ -652,58 +759,58 @@ msgstr ""
 "\n"
 "Instalate los mods que te faltan, y reconectate."
 
-#: src/mp_gamestate.cpp:8158
+#: src/mp_gamestate.cpp:13532
 msgid "Couldn't prepare the co-op world."
 msgstr "No se pudo preparar el mundo co-op."
 
-#: src/mp_gamestate.cpp:8180
+#: src/mp_gamestate.cpp:13554
 #, c-format
 msgid "Mod \"%s\" is not co-op compatible."
 msgstr "El mod \"%s\" no es compatible con co-op."
 
-#: src/mp_gamestate.cpp:8184
+#: src/mp_gamestate.cpp:13558
 #, c-format
 msgid "Mod \"%s\" may break in co-op."
 msgstr "El mod \"%s\" quizas se rompa en co-op."
 
-#: src/mp_gamestate.cpp:8207
+#: src/mp_gamestate.cpp:13581
 msgid ""
 "Random NPCs are enabled — co-op can't sync them to the other player yet."
 msgstr ""
 "NPCs aleatorios estan activos — co-op no puede sincronizarlos al otro "
 "jugador todavia."
 
-#: src/mp_gamestate.cpp:8302
+#: src/mp_gamestate.cpp:13676
 msgid "This world has co-op history"
 msgstr "Este mundo tiene historia de co-op"
 
-#: src/mp_gamestate.cpp:8303
+#: src/mp_gamestate.cpp:13677
 msgid "Load as solo, or arm Host so your partner can Join?"
 msgstr "Cargar como solo, o armar Host para que tu compa se pueda unir?"
 
-#: src/mp_gamestate.cpp:8309
+#: src/mp_gamestate.cpp:13683
 msgid "Load solo"
 msgstr "Cargar solo"
 
-#: src/mp_gamestate.cpp:8310
+#: src/mp_gamestate.cpp:13684
 msgid "Arm Host (co-op)"
 msgstr "Armar host (co-op)"
 
-#: src/mp_gamestate.cpp:8445
+#: src/mp_gamestate.cpp:13819
 #, c-format
 msgid "Invalid port in '%s'."
 msgstr "Puerto invalido en '%s'."
 
-#: src/mp_gamestate.cpp:8475
+#: src/mp_gamestate.cpp:13849
 msgid "Enter new address…"
 msgstr "Escribir direccion nueva…"
 
-#: src/mp_gamestate.cpp:8490
+#: src/mp_gamestate.cpp:13864
 msgid "Host address  (e.g. 192.168.1.5  or  100.64.0.5:8080)"
 msgstr "Direccion del host  (ejemplo, 192.168.1.5  or  100.64.0.5:8080)"
 
 #. ~ %1$s is the host address, %2$d is the port number
-#: src/mp_gamestate.cpp:8523
+#: src/mp_gamestate.cpp:13897
 #, c-format
 msgid ""
 "Could not reach %1$s:%2$d ...\n"
@@ -729,36 +836,41 @@ msgstr ""
 "4 Fijate que la direccion y el puerto no esten siendo bloqueadas por "
 "firewall."
 
+#: src/mp_gamestate.cpp:13916
+#, c-format
+msgid "Waiting for the host to finish loading its world…  (%d s)"
+msgstr ""
+
 #. ~ %1$s is the host address, %2$d is the port number
-#: src/mp_gamestate.cpp:8540
+#: src/mp_gamestate.cpp:13928
 #, c-format
 msgid "Could not connect to %1$s:%2$d."
 msgstr "No se ha podido conectar a %1$s:%2$d."
 
-#: src/mp_gamestate.cpp:8557
+#: src/mp_gamestate.cpp:13946
 msgid "Save as (optional label, e.g. 'Intel Mac' — blank to skip)"
 msgstr ""
 "Guardar como (etiqueta opcional, por ejemplo, 'Intel Mac' — deja vacio para "
 "saltar)"
 
-#: src/mp_gamestate.cpp:8569
+#: src/mp_gamestate.cpp:13958
 msgid "Co-op: armed — re-enter Host to pick world / character"
 msgstr "Co-op: armado — re-entra al Host para elegir mundo / personaje"
 
-#: src/mp_gamestate.cpp:8571
+#: src/mp_gamestate.cpp:13960
 #, c-format
 msgid "Co-op: hosting on port %d — waiting for partner"
 msgstr "Co-op: hosteando en puerto %d — esperando al compa"
 
-#: src/mp_gamestate.cpp:8575
+#: src/mp_gamestate.cpp:13964
 msgid "Co-op: connected to host — re-enter Join to pick character"
 msgstr "Co-op: conectado a un host — re-entra a Unirse para elegir personaje."
 
-#: src/mp_gamestate.cpp:8618
+#: src/mp_gamestate.cpp:14007
 msgid "You and your partner are close enough again."
 msgstr "Tu y tu compa estan lo suficientemente cerca de nuevo."
 
-#: src/mp_gamestate.cpp:8623
+#: src/mp_gamestate.cpp:14012
 #, c-format
 msgid ""
 "Your partner is getting far away (%d tiles).  Max safe range is about 60."
@@ -766,7 +878,7 @@ msgstr ""
 "Tu compa se esta alejando demasiado (%d casillas). La distancia maxima "
 "segura son alrededor de 60."
 
-#: src/mp_gamestate.cpp:8628
+#: src/mp_gamestate.cpp:14017
 #, c-format
 msgid ""
 "Your partner is near the edge of the simulated zone (%d tiles)!  Brake or "
@@ -775,7 +887,7 @@ msgstr ""
 "Tu compa esta cerca del borde de la zona simulada (%d casillas)! Frena o da "
 "la vuelta."
 
-#: src/mp_gamestate.cpp:8633
+#: src/mp_gamestate.cpp:14022
 #, c-format
 msgid ""
 "Your partner is past the edge (%d tiles)!  Vehicle physics will break — "
@@ -784,7 +896,7 @@ msgstr ""
 "Tu compa esta pasado el borde (%d casillas)!  Las fisicas del vehiculo se "
 "van a romper - cierren el espacio ahora."
 
-#: src/mp_gamestate.cpp:8748
+#: src/mp_gamestate.cpp:14184
 #, c-format
 msgid ""
 "Your partner went silent (>%d s) — connection lost.  They'll rejoin "
@@ -793,15 +905,21 @@ msgstr ""
 "Tu compa no hizo ruido (>%d s) — coneccion perdida.  Se reuniran "
 "automaticamente si se reconectan."
 
-#: src/mp_gamestate.cpp:9338
+#: src/mp_gamestate.cpp:15174
 msgid "Your partner has died.  Waiting for them to respawn..."
 msgstr "Tu compa se murio.  Esperando que respawneen..."
 
-#: src/mp_gamestate.cpp:9352
+#. ~300 ms later took the PRE-JOIN branch ("link lost during the
+#. pre-JOIN window (character creation)") and never pushed connected:false —
+#. the client sat in a dead world forever after every clean host quit
+#. (measured 2026-11-16 17:33:13).  Left joined, the EOF takes the
+#. "reconnect disabled" branch → connected:false → remove_client_host_npc +
+#. "Lost connection to server."
+#: src/mp_gamestate.cpp:15196
 msgid "Your partner is leaving.  The session will end shortly."
 msgstr "Tu compa se esta yendo.  La sesion acabara pronto."
 
-#: src/mp_gamestate.cpp:9359
+#: src/mp_gamestate.cpp:15203
 msgid ""
 "The host saved the shared world — your progress is in sync.  (Your inventory "
 "isn't fully mirrored to the host yet — known limitation.)"
@@ -810,18 +928,25 @@ msgstr ""
 "inventario no esta por completo reflejado en el host todavia — limitacion "
 "conocida.)"
 
-#: src/mp_gamestate.cpp:9470
+#: src/mp_gamestate.cpp:15342
+#, c-format
+msgid ""
+"Your partner traded items this world doesn't have (%s).  They were skipped "
+"because your worlds aren't running the same mods."
+msgstr ""
+
+#: src/mp_gamestate.cpp:15364
 msgid "Connection to host lost — reconnecting… (up to ~15s)"
 msgstr "Coneccion al host perdida — reconectandose… (hasta ~15s)"
 
 #. ~ %1$d is the current attempt number, %2$d is the total or max attempts,
 #. like 1/5
-#: src/mp_gamestate.cpp:9486
+#: src/mp_gamestate.cpp:15380
 #, c-format
 msgid "Reconnecting to host… (try %1$d/%2$d)"
 msgstr "Reconectandose al host… (intento %1$d/%2$d)"
 
-#: src/mp_gamestate.cpp:9495
+#: src/mp_gamestate.cpp:15389
 msgid ""
 "Couldn't join: the connection dropped during char creation and could not be "
 "re-established.  You are NOT in the host's game."
@@ -829,112 +954,126 @@ msgstr ""
 "No se ha podido unir: la coneccion se cayo durante la creacion del personaje "
 "y no pudo ser re-establecida.  Vos NO estas en el juego del host."
 
-#: src/mp_gamestate.cpp:9501
+#: src/mp_gamestate.cpp:15395
 msgid ""
 "If either player is running a commercial VPN, turn it off and try again."
 msgstr ""
 "Si alguno de los jugadores tiene un VPN comercial, apagenlo y intenten de "
 "nuevo."
 
-#: src/mp_gamestate.cpp:9506
+#: src/mp_gamestate.cpp:15400
 msgid "Couldn't reconnect to the host after several tries — connection lost."
 msgstr ""
 "No se ha podido reconectar al host despues de multiples intentos — coneccion "
 "perdida."
 
-#: src/mp_gamestate.cpp:9511
+#: src/mp_gamestate.cpp:15405
 msgid "Reconnected to the host — resuming."
 msgstr "Reconectado al host — resumiendo."
 
-#: src/mp_gamestate.cpp:9540
+#: src/mp_gamestate.cpp:15439
 msgid "Lost connection to server."
 msgstr "Perdida la conexion al servidor."
 
-#: src/mp_gamestate.cpp:9686 src/mp_gamestate.cpp:9703
+#: src/mp_gamestate.cpp:15636 src/mp_gamestate.cpp:15653
 msgid "Your partner"
 msgstr "Tu compa"
 
 #. ~ %d is the total damage taken across all body parts this tick.
-#: src/mp_gamestate.cpp:10118
+#: src/mp_gamestate.cpp:16450
 #, c-format
 msgid "You are hit for %d damage!"
 msgstr "Vos sos golpeado por %d de daño!"
 
-#: src/mp_gamestate.cpp:11296
+#: src/mp_gamestate.cpp:18317
 msgid "You can't do that right now."
 msgstr "No podes hacer eso ahora mismo."
 
-#: src/mp_gamestate.cpp:11301
+#: src/mp_gamestate.cpp:18322
 msgid "Direct your character"
 msgstr "Dirigir tu personaje"
 
-#: src/mp_gamestate.cpp:11304
+#: src/mp_gamestate.cpp:18325
 msgid "Sort loot into zones"
 msgstr "Organizar cosas en zonas"
 
-#: src/mp_gamestate.cpp:11305
+#: src/mp_gamestate.cpp:18326
 msgid "Stop what they're doing"
 msgstr "Detener lo que estan haciendo"
 
-#: src/mp_gamestate.cpp:13544 src/mp_gamestate.cpp:13623
+#: src/mp_gamestate.cpp:21567 src/mp_gamestate.cpp:21648
 msgid "Your partner is not connected."
 msgstr "Tu compa no esta conectado."
 
-#: src/mp_gamestate.cpp:13550
+#: src/mp_gamestate.cpp:21573
 msgid "You need to be adjacent to your partner."
 msgstr "Tenes que estar adjacente a tu compa."
 
-#: src/mp_gamestate.cpp:13555
+#: src/mp_gamestate.cpp:21578
 msgid "Pass what?"
 msgstr "Pasarle que?"
 
-#: src/mp_gamestate.cpp:13555
+#: src/mp_gamestate.cpp:21578
 msgid "You have no items to pass."
 msgstr "No tienes objetos que pasar."
 
 #. ~ %1$s is the item to pass, %2$s is the partner's name
-#: src/mp_gamestate.cpp:13571
+#: src/mp_gamestate.cpp:21596
 #, c-format
 msgid "You pass the %1$s to %2$s."
 msgstr "Vos le pasas el %1$s a %2$s."
 
-#: src/mp_gamestate.cpp:13632
+#: src/mp_gamestate.cpp:21657
 msgid "You need to be adjacent to your partner to high-five."
 msgstr "Tenes que estar adjacente a tu compa para chocarle los cinco."
 
-#: src/mp_gamestate.cpp:13640
+#: src/mp_gamestate.cpp:21665
 #, c-format
 msgid "%s is busy and leaves you hanging."
 msgstr "%s esta ocupado y te deja colgando."
 
 #. ~ %1$s is partner name, %2$s is the verb/activity they are doing
-#: src/mp_gamestate.cpp:13643
+#: src/mp_gamestate.cpp:21668
 #, c-format
 msgid "%1$s is busy %2$s and leaves you hanging."
 msgstr "%1$s esta ocupado %2$s y te deja colgando."
 
-#: src/mp_gamestate.cpp:13659
+#: src/mp_gamestate.cpp:21684
 #, c-format
 msgid "You high-five %s!"
 msgstr "Le chocas los cinco a %s!"
 
-#: src/mp_gamestate.cpp:13725
+#: src/mp_gamestate.cpp:21750
 #, c-format
 msgid "%s yells"
 msgstr "%s grita"
 
-#: src/mp_gamestate.cpp:13754
+#: src/mp_gamestate.cpp:21779
 #, c-format
 msgid "%s high-fives you!"
 msgstr "%s te choca los cinco!"
 
-#: src/mp_gamestate.cpp:13851
+#: src/mp_gamestate.cpp:21865
 msgid "Your partner marked a spot on the map."
 msgstr "Tu compa marco un lugar en el mapa."
 
-#: src/mp_gamestate.cpp:13863
+#: src/mp_gamestate.cpp:21877
 msgid "Your partner marked an area as dangerous."
 msgstr "Tu compa marco un area como peligrosa."
+
+#: src/mp_magic.cpp:1038
+#, c-format
+msgid "Your magic reaches %s."
+msgstr ""
+
+#: src/mp_magic.cpp:1345
+#, c-format
+msgid ""
+"%1$s has %2$d hostile nearby and %3$s takes about %4$d turns.  Cast anyway?"
+msgid_plural ""
+"%1$s has %2$d hostiles nearby and %3$s takes about %4$d turns.  Cast anyway?"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/mp_mod_compat.cpp:29
 msgid ""
@@ -969,16 +1108,6 @@ msgstr ""
 
 #: src/mp_mod_compat.cpp:65
 msgid ""
-"CO-OP: NOT COMPATIBLE.  Leans heavily on teleport spells and scripted "
-"(effect-on-condition) effects that don't apply to the remote player, and "
-"long-range teleports break the shared map."
-msgstr ""
-"CO-OP: NO COMPATIBLE.  Depende mucho de hechizos de teletransportar y "
-"efectos programados que no se aplican al jugador remoto, y teletransportes a "
-"larga distancia rompen el mapa compartido."
-
-#: src/mp_mod_compat.cpp:70
-msgid ""
 "CO-OP: NOT COMPATIBLE.  Psionic powers are scripted and run only on your own "
 "client; teleportation powers break the shared map and self-heals desync from "
 "the host."
@@ -987,7 +1116,7 @@ msgstr ""
 "solo  funcionen en tu cliente; los poderes de teletransportacion rompen el "
 "mapa compartido y las auto-curaciones desincronizan del host."
 
-#: src/mp_mod_compat.cpp:75
+#: src/mp_mod_compat.cpp:70
 msgid ""
 "CO-OP: NOT COMPATIBLE.  Built on Mind Over Matter, which is not co-op "
 "compatible."
@@ -995,7 +1124,7 @@ msgstr ""
 "CO-OP: NO COMPATIBLE.  Basado en Mind Over Matter, el cual no es compatible "
 "con co-op."
 
-#: src/mp_mod_compat.cpp:80
+#: src/mp_mod_compat.cpp:75
 msgid ""
 "CO-OP: NOT COMPATIBLE.  Paraclesian, vampire and dream powers are scripted "
 "and run only on your own client, and several mechanics teleport you to "
@@ -1006,7 +1135,7 @@ msgstr ""
 "mecanicas te teletransportan a mapas separados (dimension del sueño, "
 "calabozos de bolsillo)."
 
-#: src/mp_mod_compat.cpp:85
+#: src/mp_mod_compat.cpp:80
 msgid ""
 "CO-OP: NOT COMPATIBLE.  Aftershock's distinctive map specials (the exoplanet "
 "start pads, alien biomes) aren't streamed host->client; the joining player's "
@@ -1019,7 +1148,14 @@ msgstr ""
 "las mismas coordenadas, asi que los dos jugadores acaban en mapas "
 "completamente distintos."
 
-#: src/mp_mod_compat.cpp:92
+#: src/mp_mod_compat.cpp:102
+msgid ""
+"CO-OP: supported.  Spells, summons, teleports and spell effects reach both "
+"players, on monsters and NPCs alike.  A teleport that would leave your "
+"partner too far behind is refused.  Both players must run the same mod list."
+msgstr ""
+
+#: src/mp_mod_compat.cpp:109
 msgid ""
 "CO-OP: may break.  Inherits Xedra Evolved's scripted powers, which don't "
 "apply to the remote player."
@@ -1027,7 +1163,7 @@ msgstr ""
 "CO-OP: Quizas se rompa.  Recibe los poderes programados de Xedra Evolved, "
 "los cuales no se aplican al jugador que se une."
 
-#: src/mp_mod_compat.cpp:97
+#: src/mp_mod_compat.cpp:114
 msgid ""
 "CO-OP: may break.  Perk leveling is driven by kill events that aren't "
 "credited to the remote player, so the joining player gains no perks."
@@ -1036,7 +1172,7 @@ msgstr ""
 "matanza que no son atribuidos al jugador que se une, asi que ese no recibe "
 "perks."
 
-#: src/mp_mod_compat.cpp:102
+#: src/mp_mod_compat.cpp:119
 msgid ""
 "CO-OP: may break.  Perk bonuses are applied by scripting that doesn't reach "
 "the remote player, so the joining player's bonuses won't apply in shared "
@@ -1046,7 +1182,7 @@ msgstr ""
 "no alcanzan al jugador que se une, asi que el jugador que se una no "
 "compartira lo aplicado en combate."
 
-#: src/mp_mod_compat.cpp:107
+#: src/mp_mod_compat.cpp:124
 msgid ""
 "CO-OP: may break.  Bionics aren't synced, so a joining player's passive "
 "bonuses and active bionic powers won't apply on the host."
@@ -1055,7 +1191,7 @@ msgstr ""
 "bonos pasivos de un jugador que se una y las bionicas activas no se "
 "aplicaran en el host."
 
-#: src/mp_mod_compat.cpp:112
+#: src/mp_mod_compat.cpp:129
 msgid ""
 "CO-OP: may break.  The mutagen-gland system runs only on your own client and "
 "won't sync to the remote player."
@@ -1063,7 +1199,7 @@ msgstr ""
 "CO-OP: Quizas se rompa. El sistema de glandula-mutageno funciona solamente "
 "en tu maquina, y no sincronizara con el jugador que se una."
 
-#: src/mp_mod_compat.cpp:117
+#: src/mp_mod_compat.cpp:134
 msgid ""
 "CO-OP: may break.  Spell effects run only on your own client; only direct "
 "damage reaches the shared world."
@@ -1071,7 +1207,7 @@ msgstr ""
 "CO-OP: Quizas se rompa. Los efectos de hechizo funcionan solamente en tu "
 "maquina; solo daño directo alcanza el mundo compartido."
 
-#: src/mp_mod_compat.cpp:122
+#: src/mp_mod_compat.cpp:139
 msgid ""
 "CO-OP: may break.  Some scripted effects (e.g. the immortal snail instant-"
 "kill) don't apply to the remote player."
@@ -1079,7 +1215,7 @@ msgstr ""
 "CO-OP: Quizas se rompa.  Algunos efectos compartidos (por ejemplo, la muerte-"
 "instantanea del caracol immortal)no se le aplica al jugador que se une."
 
-#: src/mp_mod_compat.cpp:127
+#: src/mp_mod_compat.cpp:144
 msgid ""
 "CO-OP: may break.  Infection applies correctly, but its status and death-"
 "warning UI may not show for the remote player."
@@ -1087,7 +1223,7 @@ msgstr ""
 "CO-OP: Quizas se rompa. La infeccion se aplica correctamente, pero su estado "
 "y advertencia de muertequizas no se muestre al jugador que se une."
 
-#: src/mp_mod_compat.cpp:132
+#: src/mp_mod_compat.cpp:149
 msgid ""
 "CO-OP: may break.  Pet ownership and control across two players is "
 "unresolved; the joining player's tamed pets may be uncontrollable."
@@ -1096,7 +1232,7 @@ msgstr ""
 "dos jugadores es irresolvida; las mascotas del jugador que se une quizas "
 "sean incontrolables."
 
-#: src/mp_mod_compat.cpp:147
+#: src/mp_mod_compat.cpp:164
 msgid ""
 "CO-OP: may break.  The scripted intro and the sleep-death mechanic run only "
 "on the host and are skipped for the remote player."
@@ -1104,7 +1240,7 @@ msgstr ""
 "CO-OP: Quizas se rompa.  La intro programada y la mecanica de muerte por "
 "sueño funcionan solo en el host y son saltadas para el jugador que se une."
 
-#: src/mp_mod_compat.cpp:152
+#: src/mp_mod_compat.cpp:169
 msgid ""
 "CO-OP: minor issues.  Most works, but on-kill style buffs aren't credited to "
 "the remote player."
@@ -1138,11 +1274,23 @@ msgstr ""
 "El borde de la pantalla por el cual el panel de multijugador Co-op es "
 "presentado."
 
-#: src/options.cpp:2541
+#: src/options.cpp:2068
+#, fuzzy
+msgid "Show co-op partner's intended move"
+msgstr "Ningun compa de co-op conectado."
+
+#: src/options.cpp:2069
+msgid ""
+"Draw a faint grey arrow on the tile your co-op partner is about to step "
+"onto, while they are still waiting for their turn.  Purely a display hint; "
+"it changes nothing about the game."
+msgstr ""
+
+#: src/options.cpp:2548
 msgid "Fill vehicle gaps when turning"
 msgstr "Llena el espacio de los vehiculos cuando esta volteando"
 
-#: src/options.cpp:2542
+#: src/options.cpp:2549
 msgid ""
 "If true, fill the staircase corners between vehicle parts at intermediate "
 "facings with small colored triangles, hiding the jagged rotation seam.  "
@@ -1153,11 +1301,11 @@ msgstr ""
 "rotacion afilados.  Desactiva para teselado isometrico o si tiene conflictos "
 "con sprites custom."
 
-#: src/options.cpp:3753
+#: src/options.cpp:3760
 msgid "NPCs not available in co-op mode yet."
 msgstr "NPCs todavia no estan disponibles en co-op."
 
-#: src/options.cpp:3801
+#: src/options.cpp:3808
 msgid ""
 "This option is locked in the co-op fork.\n"
 "\n"
@@ -1171,7 +1319,7 @@ msgstr ""
 "causar los estados del juego a divirse."
 
 #. ~ %s is the monster's name
-#: src/player_activity.cpp:519
+#: src/player_activity.cpp:533
 #, c-format
 msgid "Your partner is in danger! The %s is close!"
 msgstr "Tu compa esta en peligro! El %s esta cerca!"
@@ -1194,16 +1342,12 @@ msgstr ""
 "El sistema de camaras no esta sincronizado en co-op todavia - preguntale a "
 "tu compa."
 
-#: src/vehicle_use.cpp:569 src/vehicle_use.cpp:571 src/vehicle_use.cpp:908
-msgid "Autopilot is disabled in multiplayer."
-msgstr "El autopiloto esta deshabilitado en multijugador."
-
-#: src/vehicle_use.cpp:1890
+#: src/vehicle_use.cpp:1895
 msgid "Rack/unrack vehicles isn't synced in co-op yet"
 msgstr ""
 "Montar/desmontar vehiculos no esta sincronizado en multijugador todavia."
 
-#: src/vehicle_use.cpp:1892
+#: src/vehicle_use.cpp:1897
 msgid "Ask your partner to rack or unrack vehicles for now."
 msgstr "Pedile a tu compa que monte/desmonte vehiculos por ahora."
 
@@ -1295,8 +1439,47 @@ msgstr ""
 #. the sentence after it.
 #: data/core/tips.json
 msgid ""
+"<color_pink>CO-OP:</color> Waiting for your turn?  Press a direction & your "
+"partner will see your THOUGHTS (Options>Interface>\"Show co-op partner's "
+"intended move\")."
+msgstr ""
+
+#. Co-op tip shown on the loading screen and main menu.
+#. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
+#. the sentence after it.
+#: data/core/tips.json
+#, fuzzy
+msgid ""
+"<color_pink>CO-OP:</color> No one to play with?  Find a partner in the #find-"
+"a-partner channel on our Discord (invite @ CDDACOOP.com/discord)."
+msgstr ""
+"<color_pink>CO-OP:</color> Solicitas cosas? Hay bugs? Queres donar? Visita "
+"CDDACOOP.com (Invitacion de discord @ CDDACOOP.com/discord)"
+
+#. Co-op tip shown on the loading screen and main menu.
+#. Keep the <color_pink>CO-OP:</color> prefix exactly as-is; translate only
+#. the sentence after it.
+#: data/core/tips.json
+msgid ""
 "<color_pink>CO-OP:</color> Feature requests? Bugs? Want to donate? Visit "
 "CDDACOOP.com (Discord invite @ CDDACOOP.com/discord)"
 msgstr ""
 "<color_pink>CO-OP:</color> Solicitas cosas? Hay bugs? Queres donar? Visita "
 "CDDACOOP.com (Invitacion de discord @ CDDACOOP.com/discord)"
+
+#, c-format
+#~ msgid ""
+#~ "%s can't pulp corpses in co-op yet — not supported over the network.  The "
+#~ "corpse is untouched."
+#~ msgstr ""
+#~ "%s no puede machacar cadaveres en co-op todavia. — no esta disponible "
+#~ "online. El cadaver sigue sin tocar."
+
+#~ msgid ""
+#~ "CO-OP: NOT COMPATIBLE.  Leans heavily on teleport spells and scripted "
+#~ "(effect-on-condition) effects that don't apply to the remote player, and "
+#~ "long-range teleports break the shared map."
+#~ msgstr ""
+#~ "CO-OP: NO COMPATIBLE.  Depende mucho de hechizos de teletransportar y "
+#~ "efectos programados que no se aplican al jugador remoto, y "
+#~ "teletransportes a larga distancia rompen el mapa compartido."
