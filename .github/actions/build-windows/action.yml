@@ -44,20 +44,27 @@ runs:
     # API implemented on top of SDL3, loaded at runtime. That would silently put
     # the Windows build on SDL3, which the fork deliberately avoids for now
     # ("SDL2 FOR NOW" in CLAUDE.md) and which we can't test on Windows. Swap the
-    # last real SDL2 back in from the MSYS2 package archive. The SDL2_image /
-    # _mixer / _ttf packages are unchanged upstream versions and work with either.
-    # Drop this step when the fork moves to SDL3.
+    # last real SDL2 back in from the MSYS2 package archive.
+    # Same for SDL2_mixer: the rebuilt sdl2-mixer 2.8.2-3 links fluidsynth and
+    # libgme statically (undefined fluid_*/gme_* at our link, run 46919391557),
+    # while 2.8.2-1 loads fluidsynth at runtime and needs neither at link time —
+    # it's what every previous Windows release linked. SDL2_image / _ttf repackages
+    # link fine as-is. Drop this step when the fork moves to SDL3.
     - name: Pin real SDL2 (not sdl2-compat)
       shell: msys2 {0}
       run: |
-        if pacman -Q mingw-w64-x86_64-sdl2-compat >/dev/null 2>&1; then
-          pacman -Rdd --noconfirm mingw-w64-x86_64-sdl2-compat
-        fi
+        for p in mingw-w64-x86_64-sdl2-compat mingw-w64-x86_64-sdl2-mixer; do
+          if pacman -Q "$p" >/dev/null 2>&1; then pacman -Rdd --noconfirm "$p"; fi
+        done
         pacman -U --noconfirm --needed \
-          https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-SDL2-2.32.10-1-any.pkg.tar.zst
+          https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-SDL2-2.32.10-1-any.pkg.tar.zst \
+          https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-SDL2_mixer-2.8.2-1-any.pkg.tar.zst
         v="$(pkg-config --modversion sdl2)"
         echo "sdl2 via pkg-config: $v"
         [ "$v" = "2.32.10" ] || { echo "::error::expected real SDL2 2.32.10, got '$v'"; exit 1; }
+        m="$(pacman -Q mingw-w64-x86_64-SDL2_mixer 2>&1)"
+        echo "mixer: $m"
+        [ "$m" = "mingw-w64-x86_64-SDL2_mixer 2.8.2-1" ] || { echo "::error::expected SDL2_mixer 2.8.2-1, got '$m'"; exit 1; }
 
     - name: Restore ccache
       uses: actions/cache@v4
