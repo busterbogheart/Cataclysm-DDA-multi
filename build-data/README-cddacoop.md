@@ -382,12 +382,13 @@ large scripted-effect/teleport power sets fall outside that model.
      non-dated heading, so Unreleased notes do NOT publish. At release, rename the
      heading to "### YYYY-MM-DD" and it publishes to the site + in-zip notes at once. -->
 
-### Unreleased
+### 2026-12-02
 - **Auto-travel works in co-op!** Double-click travel, `V` menu travel, look-around `T`, and overmap travel should now work for both players, and stop the same way SP does (monster or NPC in the way, or safe mode interrupting).
 - **Client player can pulp corpses**, including a percentage progress at the top and in your partner's co-op panel. When you both work the same pile, neither of you gets an early "You finished pulping" anymore.
 - **Rejoining keeps the host's world intact.** A client that saved, quit and rejoined after the host moved on could arrive to an area missing the host's items and furniture, and could push its own blank copy back to the host. Now the client gets the host's area as soon as it lands.
 - **Stairs are safe for the joining player.** Taking stairs as the client sometimes said "the way down becomes blocked off", which was false. The floor should now load correctly. 
 - **Duplicate/ghost monster fixes.** Walking or driving away from monsters and coming back could leave two copies of the same zombie or animal, or a frozen one that wasn't really there.  
+- **Vehicles debug-spawned by the client now appear correctly**
 
 ### 2026-10-25
 - **MAGICLYSM support!!  🧙‍♀️ 👻 🔥 ❄️ ✨** A couple hundred hours and about two months of work... and now it's here:
