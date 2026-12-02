@@ -27,6 +27,7 @@ runs:
           base-devel
           git
           mingw-w64-x86_64-toolchain
+          mingw-w64-x86_64-pkgconf
           mingw-w64-x86_64-SDL2
           mingw-w64-x86_64-SDL2_image
           mingw-w64-x86_64-SDL2_mixer
@@ -38,6 +39,25 @@ runs:
           mingw-w64-x86_64-opus
           mingw-w64-x86_64-ccache
           zip
+
+    # MSYS2 (late 2026) replaced the real SDL2 package with sdl2-compat — SDL2's
+    # API implemented on top of SDL3, loaded at runtime. That would silently put
+    # the Windows build on SDL3, which the fork deliberately avoids for now
+    # ("SDL2 FOR NOW" in CLAUDE.md) and which we can't test on Windows. Swap the
+    # last real SDL2 back in from the MSYS2 package archive. The SDL2_image /
+    # _mixer / _ttf packages are unchanged upstream versions and work with either.
+    # Drop this step when the fork moves to SDL3.
+    - name: Pin real SDL2 (not sdl2-compat)
+      shell: msys2 {0}
+      run: |
+        if pacman -Q mingw-w64-x86_64-sdl2-compat >/dev/null 2>&1; then
+          pacman -Rdd --noconfirm mingw-w64-x86_64-sdl2-compat
+        fi
+        pacman -U --noconfirm --needed \
+          https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-SDL2-2.32.10-1-any.pkg.tar.zst
+        v="$(pkg-config --modversion sdl2)"
+        echo "sdl2 via pkg-config: $v"
+        [ "$v" = "2.32.10" ] || { echo "::error::expected real SDL2 2.32.10, got '$v'"; exit 1; }
 
     - name: Restore ccache
       uses: actions/cache@v4
