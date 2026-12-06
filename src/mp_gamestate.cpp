@@ -1370,6 +1370,59 @@ static std::string mp_corpse_sig( const Items &items )
     return "[" + s + "]";
 }
 
+// The text an item contributes to a tile / cargo fingerprint (the "did this change
+// since the last send" test in both directions; GH #29 fix part 2, 2026-12-06).
+// It is the item's serialize() with four members removed: rot, last_temp_check,
+// specific_energy and temperature.  The game rewrites those on its own every ~10
+// in-game minutes on every corpse and food item, so with them in, each side's
+// temperature pass re-sent every corpse/food tile in range — measured same-machine:
+// ~15 corpse tiles in one batch whose only diff was rot/temperature, and the
+// receiving side's i_clear + add_item replace pulled a corpse out from under a
+// running butchery.  Each side keeps aging its own copy; a real change on the tile
+// still sends the full JSON, these values included.
+// The whole member goes, key AND one separating comma: serialize() leaves "rot" out
+// while it is 0, so any trace of the member re-sends every fresh kill once when the
+// key first appears.  Measured 2026-12-06: blanking only the value re-sent 10 turkey
+// corpse tiles in one batch; removing key + value but not the comma re-sent the
+// same 10 (`"active":true,,,,` -> `"active":true,,,,,`).
+static std::string mp_item_sync_sig( std::string json )
+{
+    static const std::string volatile_keys[] = {
+        "\"rot\":", "\"last_temp_check\":", "\"specific_energy\":", "\"temperature\":"
+    };
+    for( const std::string &key : volatile_keys ) {
+        size_t pos = 0;
+        while( ( pos = json.find( key, pos ) ) != std::string::npos ) {
+            const size_t vstart = pos + key.size();
+            size_t vend = vstart;
+            if( vend < json.size() && json[vend] == '"' ) {
+                // String value ("specific_energy":"977.4", "temperature":"35 C 174 mC").
+                ++vend;
+                while( vend < json.size() && json[vend] != '"' ) {
+                    vend += json[vend] == '\\' ? 2 : 1;
+                }
+                vend = std::min( vend + 1, json.size() );
+            } else {
+                while( vend < json.size() && json[vend] != ',' && json[vend] != '}' &&
+                       json[vend] != ']' ) {
+                    ++vend;
+                }
+            }
+            // Take the comma that separates this member from its neighbour: the one
+            // after it, or (when it is the last member) the one before it.
+            size_t from = pos;
+            if( vend < json.size() && json[vend] == ',' ) {
+                ++vend;
+            } else if( from > 0 && json[from - 1] == ',' ) {
+                --from;
+            }
+            json.erase( from, vend - from );
+            pos = from;
+        }
+    }
+    return json;
+}
+
 // Host or client, right after the partner's copy of a pile replaced the items at
 // `abs` (i_clear + add_item): if our own avatar is pulping that tile, point its
 // ACT_PULP at the new corpse objects (pulp_activity_actor::mp_reacquire_corpses)
@@ -17464,7 +17517,7 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
                 bool ifirst = true;
                 for( const item &it : items ) {
                     const std::string item_json = serialize( it );
-                    items_sig += item_json + ',';
+                    items_sig += mp_item_sync_sig( item_json ) + ',';
                     if( !ifirst ) {
                         items_json += ',';
                     }
@@ -19275,7 +19328,7 @@ static mp_tile_state compute_tile_state( const tripoint_abs_ms &abs )
     st.furn = m.furn( bub ).id().str();
 
     for( const item &it : m.i_at( bub ) ) {
-        st.items_sig += serialize( it ) + ',';
+        st.items_sig += mp_item_sync_sig( serialize( it ) ) + ',';
     }
 
     const field &fld = m.field_at( bub );
@@ -19444,7 +19497,7 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
                 for( const item &it : items ) {
                     ++n_items_serialized;
                     const std::string item_json = serialize( it );
-                    items_sig += item_json + ',';
+                    items_sig += mp_item_sync_sig( item_json ) + ',';
                     if( !ifirst ) {
                         items_json += ',';
                     }
@@ -20314,7 +20367,7 @@ static void apply_tile_changes( JsonObject &jo )
 
             std::string cur_items_sig;
             for( const item &it : m.i_at( bub ) ) {
-                cur_items_sig += serialize( it ) + ',';
+                cur_items_sig += mp_item_sync_sig( serialize( it ) ) + ',';
             }
             g_client_item_baseline[abs] = cur_items_sig;
 
@@ -22728,7 +22781,7 @@ std::string serialize_remote_player_state( bool skip_tile_scan )
                 bool ifirst = true;
                 for( const item &it : v->get_items( vpr.part() ) ) {
                     const std::string item_json = serialize( it );
-                    items_sig += item_json + ',';
+                    items_sig += mp_item_sync_sig( item_json ) + ',';
                     if( !ifirst ) {
                         items_json += ',';
                     }
