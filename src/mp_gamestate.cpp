@@ -219,6 +219,140 @@ int pulp_activity_actor::mp_reacquire_corpses( const tripoint_abs_ms &pos )
     return n;
 }
 
+// GH #29 (2026-12-06): a client butchering in co-op got "There's no corpse to
+// butcher!" at ~79% the moment the host's pile re-send landed (client log: the
+// apply_tile_changes "set items" and ACT-END in the same ms; same-machine repro:
+// CLI-BUTCHER-OVERWRITE lost=1 at 6%, triggered by the host's corpse rot/temperature
+// refresh).  Same shape as the pulp overwrite above: bd[].corpse is an item_location,
+// and the i_clear + add_item replace nulls it.  do_turn then ends the activity with
+// moves_left = 0, i.e. finish() not canceled(), so the resume progress is lost.
+//
+// The fix mirrors mp_reacquire_corpses: re-point each nulled entry at the same corpse
+// in the new pile.  Item uids don't survive the replace (add_item regenerates them),
+// so a corpse is keyed by monster type + its rank among that type's corpses on the
+// tile ("mon_shrew#1" = the second shrew corpse in the pile).  Progress lives in
+// butchery_data, not on the corpse, so it carries over untouched.
+//
+// Key per queue entry; empty unless its corpse is in the GROUND pile at `pos` (a
+// corpse in vehicle cargo shares the position but the ground replace can't touch it).
+std::vector<std::string> butchery_activity_actor::mp_corpse_keys_on( const tripoint_abs_ms &pos )
+const
+{
+    std::vector<std::string> keys( bd.size() );
+    map &here = get_map();
+    if( !here.inbounds( pos ) ) {
+        return keys;
+    }
+    const map_stack pile = here.i_at( here.get_bub( pos ) );
+    for( size_t i = 0; i < bd.size(); ++i ) {
+        const item_location &loc = bd[i].corpse;
+        if( !loc || loc.where() != item_location::type::map || loc.pos_abs() != pos ) {
+            continue;
+        }
+        const item *target = loc.get_item();
+        const mtype *target_mt = target->get_mtype();
+        int rank = 0;
+        for( const item &it : pile ) {
+            if( &it == target ) {
+                keys[i] = ( target_mt ? target_mt->id.str() : it.typeId().str() ) + "#" +
+                          std::to_string( rank );
+                break;
+            }
+            if( it.is_corpse() && it.get_mtype() == target_mt ) {
+                ++rank;
+            }
+        }
+    }
+    return keys;
+}
+
+// After the replace: for every entry that had a key and lost its corpse, take the
+// corpse of that type with that rank in the new pile; if the pile has fewer of them
+// now, the first one no other entry holds.  None of that type left (the partner's
+// copy really has no such corpse any more) = leave it null, and SP's do_turn ends
+// with "There's no corpse to butcher!" exactly as it would in single player.
+// Returns how many entries were re-pointed.
+int butchery_activity_actor::mp_reacquire_corpses( const tripoint_abs_ms &pos,
+        const std::vector<std::string> &keys )
+{
+    map &here = get_map();
+    if( !here.inbounds( pos ) || keys.size() != bd.size() ) {
+        return 0;
+    }
+    const tripoint_bub_ms bub = here.get_bub( pos );
+    map_stack pile = here.i_at( bub );
+    std::set<const item *> held;
+    for( const butchery_data &b : bd ) {
+        if( b.corpse ) {
+            held.insert( b.corpse.get_item() );
+        }
+    }
+    const auto type_key = []( const item & it ) {
+        const mtype *mt = it.get_mtype();
+        return mt ? mt->id.str() : it.typeId().str();
+    };
+    int n = 0;
+    for( size_t i = 0; i < bd.size(); ++i ) {
+        if( keys[i].empty() || bd[i].corpse ) {
+            continue;
+        }
+        const size_t hash = keys[i].rfind( '#' );
+        const std::string type = keys[i].substr( 0, hash );
+        const int want_rank = std::stoi( keys[i].substr( hash + 1 ) );
+        item *by_rank = nullptr;
+        item *first_free = nullptr;
+        int rank = 0;
+        for( item &it : pile ) {
+            if( !it.is_corpse() || type_key( it ) != type ) {
+                continue;
+            }
+            if( rank == want_rank && !held.count( &it ) ) {
+                by_rank = &it;
+            }
+            if( first_free == nullptr && !held.count( &it ) ) {
+                first_free = &it;
+            }
+            ++rank;
+        }
+        item *pick = by_rank != nullptr ? by_rank : first_free;
+        if( pick == nullptr ) {
+            continue;
+        }
+        bd[i].corpse = item_location( map_cursor( bub ), pick );
+        held.insert( pick );
+        ++n;
+    }
+    return n;
+}
+
+// "mon_shrew@2207,3809,0 79% live=2/2", "null 79% live=0/2", or "none".  The head
+// is bd.back(), the corpse do_turn works on now; live counts every queued corpse
+// still referenced (a dead one later in the queue ends the activity when reached).
+std::string butchery_activity_actor::mp_target_desc() const
+{
+    if( bd.empty() ) {
+        return "none";
+    }
+    const butchery_data &cur = bd.back();
+    std::string head = "null";
+    if( cur.corpse ) {
+        const mtype *mt = cur.corpse->get_mtype();
+        const tripoint_abs_ms p = cur.corpse.pos_abs();
+        head = ( mt ? mt->id.str() : cur.corpse->typeId().str() ) + "@" +
+               std::to_string( p.x() ) + "," + std::to_string( p.y() ) + "," + std::to_string( p.z() );
+    }
+    const int total = to_turns<int>( cur.time_to_butcher );
+    const int pct = total > 0 ? to_turns<int>( cur.progress ) * 100 / total : 0;
+    int live = 0;
+    for( const butchery_data &b : bd ) {
+        if( b.corpse ) {
+            ++live;
+        }
+    }
+    return head + " " + std::to_string( pct ) + "% live=" + std::to_string( live ) + "/" +
+           std::to_string( bd.size() );
+}
+
 namespace cata_mp {
 
 // Rotate the live log at this size (2026-11-16, LOG AUDIT 2026-10-27 item 1).  The
@@ -1263,6 +1397,80 @@ static void mp_log_pulp_reacquire( const char *tag, const tripoint_abs_ms &abs, 
                     std::string( "[cdda-mp] " ) + tag + " @ " + where + " n=" + std::to_string( n ) +
                     " pile=" + ( here.inbounds( abs ) ? mp_corpse_sig( here.i_at( here.get_bub( abs ) ) ) :
                                  std::string( "oob" ) ) );
+}
+
+// Our own avatar's butchery actor, or nullptr.  Every butcher_type runs under its
+// own activity id (ACT_BUTCHER, _FULL, FIELD_DRESS, SKIN, QUARTER, DISMEMBER,
+// DISSECT, BLEED — butchery_activity_actor::get_type), so match the actor, not an id.
+static butchery_activity_actor *mp_avatar_butchery()
+{
+    return dynamic_cast<butchery_activity_actor *>( get_avatar().activity.actor.get() );
+}
+
+// GH #29, both sides' pile replace (do_replace: i_clear + add_item).  Take this
+// BEFORE the replace: the key of every queued corpse in the pile at `abs`
+// (butchery_activity_actor::mp_corpse_keys_on), plus the queue summary for the log.
+struct mp_butcher_probe {
+    std::vector<std::string> keys;
+    int on_tile = 0;
+    std::string desc;
+};
+static mp_butcher_probe mp_butcher_probe_tile( const tripoint_abs_ms &abs )
+{
+    mp_butcher_probe p;
+    const butchery_activity_actor *b = mp_avatar_butchery();
+    if( b != nullptr ) {
+        p.keys = b->mp_corpse_keys_on( abs );
+        p.on_tile = static_cast<int>( std::count_if( p.keys.begin(), p.keys.end(),
+        []( const std::string & k ) {
+            return !k.empty();
+        } ) );
+        if( p.on_tile > 0 ) {
+            p.desc = b->mp_target_desc();
+        }
+    }
+    return p;
+}
+
+// AFTER the replace: count the corpse refs it nulled (the #29 mechanism) and re-point
+// them at the same corpses in the new pile (mp_reacquire_corpses).  A replace that
+// left every entry held is sampled (both players in one pile replace each other's
+// pile every turn); one that could not re-point everything is the activity ending
+// with "There's no corpse to butcher!", so it always logs.
+static void mp_butcher_after_replace( const char *tag, const tripoint_abs_ms &abs,
+                                      const mp_butcher_probe &before )
+{
+    if( before.on_tile <= 0 ) {
+        return;
+    }
+    butchery_activity_actor *b = mp_avatar_butchery();
+    if( b == nullptr ) {
+        return;
+    }
+    // Entries that had a key and are null now = what the replace cost us.
+    const std::vector<std::string> now_keys = b->mp_corpse_keys_on( abs );
+    int lost = 0;
+    for( size_t i = 0; i < before.keys.size() && i < now_keys.size(); ++i ) {
+        if( !before.keys[i].empty() && now_keys[i].empty() ) {
+            ++lost;
+        }
+    }
+    const int reacquired = lost > 0 ? b->mp_reacquire_corpses( abs, before.keys ) : 0;
+    map &here = get_map();
+    const std::string where = std::to_string( abs.x() ) + "," + std::to_string( abs.y() ) + "," +
+                              std::to_string( abs.z() );
+    const std::string line = std::string( "[cdda-mp] " ) + tag + " @ " + where +
+                             " lost=" + std::to_string( lost ) +
+                             " reacquired=" + std::to_string( reacquired ) +
+                             " before=" + before.desc +
+                             " after=" + b->mp_target_desc() +
+                             " pile=" + ( here.inbounds( abs ) ? mp_corpse_sig( here.i_at( here.get_bub( abs ) ) ) :
+                                          std::string( "oob" ) );
+    if( reacquired < lost ) {
+        mp_log( line );
+    } else {
+        mp_log_sampled( std::string( tag ) + "@" + where, lost > 0 ? "reacquired" : "kept", 10, line );
+    }
 }
 
 // Client: set when the host sends host_died or the socket drops.
@@ -8098,10 +8306,19 @@ static void handle_remote_action( const std::string &/*name*/, const std::string
                             const std::string host_corpses = mp_corpse_sig( m.i_at( bub ) );
                             const std::string client_corpses = mp_corpse_sig( new_items );
                             if( host_corpses != "[]" || client_corpses != "[]" ) {
-                                mp_log( "[cdda-mp] HOST-PULP-APPLY @ " + std::to_string( abs.x() ) + "," +
-                                        std::to_string( abs.y() ) + "," + std::to_string( abs.z() ) +
-                                        " host=" + host_corpses + " client=" + client_corpses +
-                                        " partner_act=" + g_partner_activity );
+                                // Sampled 2026-12-06 (log volume rule): a client butcher
+                                // re-sends its corpse pile EVERY turn (the per-turn
+                                // butchery_progress_time var changes the item signature),
+                                // so this fired ~10/s with identical corpses (GH #29).
+                                // Keyed on the corpse states, so pulp damage still logs
+                                // every change.
+                                const std::string where = std::to_string( abs.x() ) + "," +
+                                                          std::to_string( abs.y() ) + "," + std::to_string( abs.z() );
+                                mp_log_sampled( "HOST-PULP-APPLY@" + where,
+                                                host_corpses + "|" + client_corpses + "|" + g_partner_activity, 10,
+                                                "[cdda-mp] HOST-PULP-APPLY @ " + where +
+                                                " host=" + host_corpses + " client=" + client_corpses +
+                                                " partner_act=" + g_partner_activity );
                             }
                         }
                         {
@@ -8134,10 +8351,14 @@ static void handle_remote_action( const std::string &/*name*/, const std::string
                         }
                         auto do_replace = [bub, abs, items = std::move( new_items )]() mutable {
                             map &m2 = get_map();
+                            const mp_butcher_probe butcher_before = mp_butcher_probe_tile( abs );
                             m2.i_clear( bub );
                             for( item &it : items ) {
                                 m2.add_item( bub, std::move( it ) );
                             }
+                            // GH #29 mirror: the host butchering a corpse in the pile the
+                            // client just re-sent.
+                            mp_butcher_after_replace( "HOST-BUTCHER-REACQUIRE", abs, butcher_before );
                             // The host pulping the same pile: same null-reference end
                             // as the client's (measured 2026-11-18 same-machine: the
                             // host's ACT_PULP closed in the same ms as HOST-PULP-APPLY,
@@ -19080,6 +19301,64 @@ static mp_tile_state compute_tile_state( const tripoint_abs_ms &abs )
     return st;
 }
 
+// DIAGNOSTIC (2026-12-06, GH #29) — the host re-sending a corpse pile while the
+// partner butchers.  The client's apply replaces the pile, its butchery loses the
+// corpse reference and ends ("There's no corpse to butcher!", CLI-BUTCHER-OVERWRITE).
+// In #29 the host sent that tile exactly once in a 7 s butcher, after ~66 applies of
+// the client's own copy that each refreshed the baseline (see the "Refresh baseline"
+// block in the client_tile_changes handler), so something on the host changed it.
+// This names which parts differ from the baseline and, for items, where the
+// serialized text first diverges.  Sampled per tile: on a change of the parts list,
+// else every 10 s.
+static bool mp_partner_butchering()
+{
+    static const std::set<std::string> ids = {
+        "ACT_BUTCHER", "ACT_BUTCHER_FULL", "ACT_FIELD_DRESS", "ACT_SKIN",
+        "ACT_QUARTER", "ACT_DISMEMBER", "ACT_DISSECT", "ACT_BLEED",
+    };
+    return ids.count( g_partner_activity ) > 0;
+}
+
+static void mp_log_butcher_resend( const tripoint_abs_ms &abs, const mp_tile_state &was,
+                                   const mp_tile_state &now )
+{
+    std::string parts;
+    const auto add = [&parts]( bool differs, const char *name ) {
+        if( differs ) {
+            parts += ( parts.empty() ? "" : "," ) + std::string( name );
+        }
+    };
+    add( was.ter != now.ter, "ter" );
+    add( was.furn != now.furn, "furn" );
+    add( was.items_sig != now.items_sig, "items" );
+    add( was.fields_sig != now.fields_sig, "fields" );
+    add( was.trap_sig != now.trap_sig, "trap" );
+    add( was.graffiti_sig != now.graffiti_sig, "graffiti" );
+    add( was.partial_con_sig != now.partial_con_sig, "partial_con" );
+    std::string detail;
+    if( was.items_sig != now.items_sig ) {
+        const std::string &a = was.items_sig;
+        const std::string &b = now.items_sig;
+        const size_t n = std::min( a.size(), b.size() );
+        size_t i = 0;
+        while( i < n && a[i] == b[i] ) {
+            ++i;
+        }
+        const size_t from = i > 60 ? i - 60 : 0;
+        detail += " items_len=" + std::to_string( a.size() ) + "->" + std::to_string( b.size() ) +
+                  " first_diff@" + std::to_string( i ) +
+                  " was=[" + a.substr( from, 160 ) + "] now=[" + b.substr( from, 160 ) + "]";
+    }
+    if( was.fields_sig != now.fields_sig ) {
+        detail += " fields=[" + was.fields_sig + "]->[" + now.fields_sig + "]";
+    }
+    const std::string where = std::to_string( abs.x() ) + "," + std::to_string( abs.y() ) + "," +
+                              std::to_string( abs.z() );
+    mp_log_sampled( "HOST-BUTCHER-RESEND@" + where, parts, 10,
+                    "[cdda-mp] HOST-BUTCHER-RESEND @ " + where + " partner_act=" + g_partner_activity +
+                    " changed=" + parts + detail );
+}
+
 // Server: scan the sync area and emit tile entries whose ter/furn/items changed since last broadcast.
 static std::string build_tile_changes( const tripoint_abs_ms &center, int radius )
 {
@@ -19229,6 +19508,16 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
                 baseline.trap_sig == trap_sig && baseline.graffiti_sig == graffiti_sig &&
                 baseline.partial_con_sig == partial_con_sig ) {
                 continue; // Nothing changed — skip this tile.
+            }
+            // GH #29: a corpse pile re-sent while the partner butchers (see
+            // mp_log_butcher_resend).  Gated on the partner's activity first, so the
+            // corpse test and the copy only run during a partner butcher.
+            if( mp_partner_butchering() &&
+                std::any_of( items.begin(), items.end(), []( const item & it ) {
+                return it.is_corpse();
+            } ) ) {
+                mp_log_butcher_resend( abs, baseline, mp_tile_state{ ter_str, furn_str, items_sig,
+                                       fields_sig, trap_sig, graffiti_sig, partial_con_sig } );
             }
             const bool had_pc = !baseline.partial_con_sig.empty();
             // MP DIAG (2026-07-29, rejoin resync scope): capture BEFORE
@@ -19910,10 +20199,13 @@ static void apply_tile_changes( JsonObject &jo )
             }
             auto do_replace = [bub, abs, items = std::move( new_items )]() mutable {
                 map &m2 = get_map();
+                const mp_butcher_probe butcher_before = mp_butcher_probe_tile( abs );
                 m2.i_clear( bub );
                 for( item &it : items ) {
                     m2.add_item( bub, std::move( it ) );
                 }
+                // GH #29: the host's pile re-send landing on the corpse we butcher.
+                mp_butcher_after_replace( "CLI-BUTCHER-REACQUIRE", abs, butcher_before );
                 mp_client_pulp_reacquire_after_replace( abs );
             };
             if( mp_ui_holds_item_refs() ) {

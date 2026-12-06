@@ -3993,6 +3993,15 @@ class butchery_activity_actor : public activity_actor
         // return false if preparation failed for some reason
         bool initiate_butchery( player_activity &act, Character &you, butchery_data &this_bd );
 
+        // MP (co-op); bodies in mp_gamestate.cpp to keep them out of activity_actor.cpp.
+        // The partner's pile re-send replaces a tile's items, which nulls `corpse` refs
+        // there.  Per queue entry, a key for its corpse if it lies on `pos` (else
+        // empty), taken before the replace; re-pointing the nulled entries at the
+        // matching corpses after it; and a one-line summary for the logs.
+        std::vector<std::string> mp_corpse_keys_on( const tripoint_abs_ms &pos ) const;
+        int mp_reacquire_corpses( const tripoint_abs_ms &pos, const std::vector<std::string> &keys );
+        std::string mp_target_desc() const;
+
     private:
         // list of butcheries we want to perform in this activity
         // we iterate over it, starting from last, and pop_back() when instance is finished
