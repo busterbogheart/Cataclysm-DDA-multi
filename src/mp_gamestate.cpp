@@ -19412,6 +19412,45 @@ static void mp_log_butcher_resend( const tripoint_abs_ms &abs, const mp_tile_sta
                     " changed=" + parts + detail );
 }
 
+// DIAGNOSTIC (2026-12-27, ROADMAP 1b) — why the host re-sends a pile nobody touched.
+// Meldonyi's client got one 3,455-item stash 18,719 times, nearly always with the same
+// items in the same order, and sent it back only 636 times, so something inside an item
+// changes on the host.  This names the first item and JSON member that differ from the
+// last send.  The member is found by reading back from the first differing character, so
+// for a nested value it is the innermost one.  One line per tile + item + member per
+// 60 s; its "(+N suppressed)" is how often that member caused a re-send.
+static void mp_log_tile_resend( const tripoint_abs_ms &abs, const std::string &was,
+                                const std::string &now )
+{
+    size_t i = 0;
+    const size_t n = std::min( was.size(), now.size() );
+    while( i < n && was[i] == now[i] ) {
+        ++i;
+    }
+    std::string type = "?";
+    static const std::string type_key = "\"typeid\":\"";
+    const size_t t = now.rfind( type_key, i );
+    if( t != std::string::npos ) {
+        const size_t from = t + type_key.size();
+        type = now.substr( from, now.find( '"', from ) - from );
+    }
+    std::string member = "?";
+    const size_t colon = now.rfind( "\":", i );
+    if( colon != std::string::npos && colon > 0 ) {
+        const size_t open = now.rfind( '"', colon - 1 );
+        if( open != std::string::npos ) {
+            member = now.substr( open + 1, colon - open - 1 );
+        }
+    }
+    const std::string where = std::to_string( abs.x() ) + "," + std::to_string( abs.y() ) + "," +
+                              std::to_string( abs.z() );
+    const size_t from = i > 40 ? i - 40 : 0;
+    mp_log_every( "HOST-TILE-RESEND@" + where + ":" + type + ":" + member, 60,
+                  "[cdda-mp] HOST-TILE-RESEND @ " + where + " item=" + type + " member=" + member +
+                  " sig_len=" + std::to_string( was.size() ) + "->" + std::to_string( now.size() ) +
+                  " was=[" + was.substr( from, 100 ) + "] now=[" + now.substr( from, 100 ) + "]" );
+}
+
 // Server: scan the sync area and emit tile entries whose ter/furn/items changed since last broadcast.
 static std::string build_tile_changes( const tripoint_abs_ms &center, int radius )
 {
@@ -19571,6 +19610,10 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
             } ) ) {
                 mp_log_butcher_resend( abs, baseline, mp_tile_state{ ter_str, furn_str, items_sig,
                                        fields_sig, trap_sig, graffiti_sig, partial_con_sig } );
+            }
+            // Only a tile that had items at the last send: a first send isn't a re-send.
+            if( !baseline.items_sig.empty() && baseline.items_sig != items_sig ) {
+                mp_log_tile_resend( abs, baseline.items_sig, items_sig );
             }
             const bool had_pc = !baseline.partial_con_sig.empty();
             // MP DIAG (2026-07-29, rejoin resync scope): capture BEFORE
