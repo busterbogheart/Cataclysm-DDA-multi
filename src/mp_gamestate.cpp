@@ -1540,6 +1540,8 @@ static std::vector<uint64_t> mp_pile_quick( const Items &items )
 // Every item in range is read in full once per this many scans, whatever its quick number
 // says, a different share of each pile each scan.
 static constexpr uint64_t ITEM_FULL_READ_PERIOD = 60;
+// The client's own count of its scans (build_client_tile_changes).
+static uint64_t g_client_tile_scan_seq = 0;
 // Broadcasts that scanned.  An ack skips the scan and must not count: scans would then see
 // only every other number and half the items would never get their full read.
 static uint64_t g_tile_scan_seq = 0;
@@ -3456,6 +3458,7 @@ static void mp_apply_partial_con_obj( const tripoint_bub_ms &bub, JsonObject po 
 struct mp_pile_baseline {
     std::vector<size_t> hashes;    // mp_item_sync_hash per item, in pile order
     std::vector<itype_id> types;   // that pile's type ids, same order
+    std::vector<uint64_t> quick;   // mp_item_quick per item: what it was when hashes[i] was read
     int patches_since_full = 0;
     bool resend = false;           // send the full pile at the next scan
 };
@@ -17719,6 +17722,12 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
     std::string out = "[";
     bool first = true;
     int emitted = 0;   // DIAG (2026-08-27): see TILE-SCAN-RESULT at the return.
+    long long items_seen = 0;   // CLI-ITEM-SCAN
+    long long items_read = 0;
+    const auto scan_t0 = std::chrono::steady_clock::now();
+    if( !seed_unseen ) {
+        ++g_client_tile_scan_seq;
+    }
     int seeded = 0;
 
     for( int dy = -radius; dy <= radius; ++dy ) {
@@ -17753,36 +17762,58 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
                 terfurn_baseline = terfurn_sig;
             }
 
-            // Items — baseline-gated so we only send when the tile changes.
-            // Full item serialize() is used so nested pocket contents are included.
-            std::vector<size_t> item_hashes;
-            std::vector<std::string> item_jsons;
+            // Items — baseline-gated so we only send when the tile changes.  As in
+            // build_tile_changes, an item is read in full only when its quick number moved,
+            // plus this scan's share of the rolling full read.
             std::string items_member;
             auto items = m.i_at( bub );
-            for( const item &it : items ) {
-                item_jsons.push_back( serialize( it ) );
-                item_hashes.push_back( mp_item_sync_hash( item_jsons.back() ) );
-            }
+            const size_t n_items = items.size();
             mp_pile_baseline &item_baseline = g_client_item_baseline[abs];
-            const bool items_changed = item_baseline.resend || item_baseline.hashes != item_hashes;
+            const bool same_count = item_baseline.hashes.size() == n_items &&
+                                    item_baseline.quick.size() == n_items;
+            std::vector<size_t> item_hashes = same_count ? item_baseline.hashes :
+                                              std::vector<size_t>( n_items );
+            std::vector<std::string> item_jsons( n_items );    // empty string = not read
+            std::vector<uint64_t> item_quick;
+            item_quick.reserve( n_items );
+            std::vector<size_t> changed_items;
+            if( n_items > 0 ) {
+                items_seen += n_items;
+                const uint64_t share = g_client_tile_scan_seq + std::hash<tripoint_abs_ms> {}( abs );
+                size_t i = 0;
+                for( const item &it : items ) {
+                    const uint64_t quick = mp_item_quick( it );
+                    item_quick.push_back( quick );
+                    const bool quick_same = same_count && quick != 0 && quick == item_baseline.quick[i];
+                    if( !quick_same || ( share + i ) % ITEM_FULL_READ_PERIOD == 0 ) {
+                        ++items_read;
+                        std::string json = serialize( it );
+                        const size_t hash = mp_item_sync_hash( json );
+                        if( !same_count || hash != item_hashes[i] ) {
+                            if( quick_same ) {
+                                // As HOST-ITEM-QUICK-MISS; only hashes are kept here, so no member name.
+                                mp_log_every( "CLI-ITEM-QUICK-MISS:" + it.typeId().str(), 60,
+                                              "[cdda-mp] CLI-ITEM-QUICK-MISS item=" + it.typeId().str() );
+                            }
+                            item_hashes[i] = hash;
+                            item_jsons[i] = std::move( json );
+                            changed_items.push_back( i );
+                        }
+                    }
+                    ++i;
+                }
+            }
+            item_baseline.quick = std::move( item_quick );
+            const bool items_changed = item_baseline.resend || !same_count || !changed_items.empty();
             if( items_changed ) {
                 // Only the changed items, by position, when the host already has this pile
                 // and it holds as many items as before: the mirror of build_tile_changes.
                 // Measured 2026-12-27: butchering a corpse on a 501-item pile sent all 501
                 // back every turn (the butchery progress is stored on the corpse), ~900
                 // times in one butcher.
-                std::vector<size_t> changed_items;
-                bool patch_items = !unseen && !item_baseline.resend &&
-                                   item_baseline.hashes.size() == item_hashes.size() &&
-                                   item_baseline.patches_since_full < ITEM_KEYFRAME;
-                if( patch_items ) {
-                    for( size_t i = 0; i < item_hashes.size(); ++i ) {
-                        if( item_baseline.hashes[i] != item_hashes[i] ) {
-                            changed_items.push_back( i );
-                        }
-                    }
-                    patch_items = changed_items.size() < item_hashes.size();
-                }
+                const bool patch_items = !unseen && !item_baseline.resend && same_count &&
+                                         item_baseline.patches_since_full < ITEM_KEYFRAME &&
+                                         changed_items.size() < n_items;
                 if( patch_items ) {
                     items_member = ",\"items_patch\":{\"n\":" + std::to_string( item_hashes.size() ) +
                                    ",\"types\":\"" + mp_pile_types_key( item_baseline.types ) +
@@ -17795,8 +17826,11 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
                     ++item_baseline.patches_since_full;
                 } else {
                     items_member = ",\"items\":[";
-                    for( size_t k = 0; k < item_jsons.size(); ++k ) {
-                        items_member += ( k ? "," : "" ) + item_jsons[k];
+                    size_t k = 0;
+                    for( const item &it : items ) {
+                        items_member += ( k ? "," : "" ) +
+                                        ( item_jsons[k].empty() ? serialize( it ) : item_jsons[k] );
+                        ++k;
                     }
                     items_member += "]";
                     item_baseline.patches_since_full = 0;
@@ -17932,6 +17966,13 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
     // scan means the scan produced nothing (look at ordering — did the terrain
     // transform land before the scan ran?), while entries>0 with nothing applied
     // host-side moves the problem to the applier's inbounds check.
+    if( !seed_unseen && items_seen > 0 ) {
+        mp_log_every( "CLI-ITEM-SCAN", 10, "[cdda-mp] CLI-ITEM-SCAN: whole scan " +
+                      std::to_string( std::chrono::duration_cast<std::chrono::microseconds>(
+                                          std::chrono::steady_clock::now() - scan_t0 ).count() ) +
+                      "us, " + std::to_string( items_seen ) + " items in range, read in full: " +
+                      std::to_string( items_read ) );
+    }
     if( seed_unseen ) {
         mp_log( "[cdda-mp] TILE-SCAN-SEED: radius=" + std::to_string( radius ) +
                 " seeded=" + std::to_string( seeded ) + " unseen tiles (recorded, not sent)" );
@@ -18000,11 +18041,11 @@ static std::string build_client_veh_cargo_changes( int radius = 12 )
             // client trailing the host wipes host-dropped items on replace and
             // dupes them on merge (see g_client_veh_cargo_baseline).
             std::map<int64_t, int> current;   // uid -> count() (charges for stacks)
-            std::unordered_map<int64_t, std::string> uid_json;
+            std::unordered_map<int64_t, const item *> uid_item;   // serialized only when sent
             for( const item &it : v->get_items( vp.part() ) ) {
                 const int64_t u = it.uid().get_value();
                 current[u] = it.count();
-                uid_json[u] = serialize( it );
+                uid_item[u] = &it;
             }
             const uint64_t bkey = mp_cargo_baseline_key( v->mp_net_id, vp.part_index() );
             const bool baseline_known = g_client_veh_cargo_baseline.count( bkey ) > 0;
@@ -18031,7 +18072,7 @@ static std::string build_client_veh_cargo_changes( int radius = 12 )
                 const int64_t u = cu.first;
                 const auto bit = baseline.find( u );
                 if( bit == baseline.end() ) {
-                    emit_added( uid_json[u] );      // brand-new item the client dropped in
+                    emit_added( serialize( *uid_item[u] ) );      // brand-new item the client dropped in
                 } else if( bit->second != cu.second ) {
                     // Same UID, changed count — a partial pickup or deposit on a
                     // charge stack.  Model it as remove-then-re-add so the host
@@ -18039,7 +18080,7 @@ static std::string build_client_veh_cargo_changes( int radius = 12 )
                     // host applier processes removed before added and preserves the
                     // UID, so the stack keeps its identity at the corrected count.
                     emit_removed( u );
-                    emit_added( uid_json[u] );
+                    emit_added( serialize( *uid_item[u] ) );
                 }
                 // else unchanged — leave it alone (host owns its baseline copy)
             }
@@ -20682,6 +20723,9 @@ static void mp_apply_items_patch( const tripoint_abs_ms &abs, int n, const std::
         if( static_cast<int>( baseline.hashes.size() ) == n ) {
             baseline.hashes[idx] = mp_item_sync_hash( serialize( it ) );
             baseline.types[idx] = it.typeId();
+            if( static_cast<int>( baseline.quick.size() ) == n ) {
+                baseline.quick[idx] = mp_item_quick( it );
+            }
         }
     } );
     if( !ok ) {
@@ -21017,6 +21061,7 @@ static void apply_tile_changes( JsonObject &jo )
                     cur.hashes.push_back( mp_item_sync_hash( serialize( it ) ) );
                 }
                 cur.types = mp_pile_types( m.i_at( bub ) );
+                cur.quick = mp_pile_quick( m.i_at( bub ) );
                 g_client_item_baseline[abs] = std::move( cur );
             }
 
