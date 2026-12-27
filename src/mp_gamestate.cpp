@@ -13,6 +13,7 @@
 #include "action.h"   // action_ident (mp_log_auto_move_pop)
 #include "activity_actor_definitions.h"
 #include "avatar.h"
+#include "butchery.h"
 #include "event.h"
 #include "event_bus.h"
 #include "event_subscriber.h"
@@ -1434,6 +1435,114 @@ static size_t mp_item_sync_hash( const std::string &json )
 {
     return std::hash<std::string> {}( mp_item_sync_sig( json ) );
 }
+
+// MP-ITEM-QUICK-BEGIN
+// A cheap "could this item have changed?" number, so the host's per-turn tile scan can
+// leave an unchanged item unread.  Reading one in full (serialize + mp_item_sync_sig)
+// costs ~7.5 us and was 8.6 of the 10 ms of a scan with 1,153 items in range
+// (TILE-SCAN-SPLIT, 2026-12-27); a 16,000-item base spent 79 of 89 ms there.
+// Nothing in the game announces an in-place item change, so this reads the members the
+// game changes on items lying around, in every pocket: visit_items() would skip all but
+// CONTAINER pockets, and with them the battery of a running laptop.  The item's address
+// is included, so a replaced or moved item always counts as changed.
+// Aging (rot, temperature) is left out, as in mp_item_sync_sig.  Not covered: most item
+// variables, techniques, light and pocket settings.  Those are found by the rolling full
+// read (ITEM_FULL_READ_PERIOD), which logs HOST-ITEM-QUICK-MISS with the member's name.
+// Returns false for an item it can't judge, which is then read in full every time.
+static void mp_quick_mix( uint64_t &h, const uint64_t v )
+{
+    h = ( h ^ v ) * 0x9E3779B97F4A7C15ULL;
+    h ^= h >> 32;
+}
+
+static bool mp_item_quick( const item &it, uint64_t &h )
+{
+    if( it.is_craft() || it.is_relic() || it.has_link_data() ||
+        it.get_contents().has_additional_pockets() ) {
+        return false;
+    }
+    const auto mix = [&h]( const auto v ) {
+        mp_quick_mix( h, static_cast<uint64_t>( v ) );
+    };
+    mix( reinterpret_cast<uintptr_t>( &it ) );
+    mix( reinterpret_cast<uintptr_t>( it.type ) );
+    mix( it.uid().get_value() );
+    mix( it.charges );
+    mix( units::to_millijoule( it.energy ) );
+    mix( it.item_counter );
+    mix( to_turn<int>( it.countdown_point ) );
+    mix( it.wetness );
+    mix( it.burnt );
+    mix( it.poison );
+    mix( it.frequency );
+    mix( it.irradiation );
+    mix( it.mission_id );
+    mix( it.player_id );
+    mix( it.recipe_charges );
+    mix( it.damage() );
+    mix( it.degradation() );
+    mix( to_turn<int>( it.birthday() ) );
+    mix( ( it.active ? 1 : 0 ) | ( it.is_favorite ? 2 : 0 ) | ( it.ethereal ? 4 : 0 ) |
+         ( it.components.empty() ? 0 : 8 ) );
+    mix( it.invlet );
+    mix( std::hash<snippet_id> {}( it.snip_id ) );
+    mix( std::hash<faction_id> {}( it.get_owner() ) );
+    mix( std::hash<faction_id> {}( it.get_old_owner() ) );
+    mix( it.template_traits.size() );
+    if( it.has_itype_variant( false ) ) {
+        mix( reinterpret_cast<uintptr_t>( &it.itype_variant() ) );
+    }
+    for( const flag_id &f : it.get_flags() ) {
+        mix( std::hash<flag_id> {}( f ) );
+    }
+    for( const fault_id &f : *it.faults ) {
+        mix( std::hash<fault_id> {}( f ) );
+    }
+    if( it.is_corpse() ) {
+        mix( reinterpret_cast<uintptr_t>( it.get_mtype() ) );
+        // Written with every change of a corpse's butchering progress.
+        mix( it.get_var( butcher_progress_time_var(), 0.0 ) );
+    }
+    bool judged = true;
+    it.get_contents().get_pockets( [&]( const item_pocket & pocket ) {
+        mix( ( pocket.sealed() ? 1 : 0 ) + 2 * pocket.size() );
+        if( judged && !pocket.empty() ) {
+            for( const item *inner : pocket.all_items_top() ) {
+                judged = judged && mp_item_quick( *inner, h );
+            }
+        }
+        return false;   // only walking them; collect nothing
+    } );
+    return judged;
+}
+
+// The number kept in a tile's baseline.  0 = read this item in full every time.
+static uint64_t mp_item_quick( const item &it )
+{
+    uint64_t h = 14695981039346656037ULL;
+    if( !mp_item_quick( it, h ) ) {
+        return 0;
+    }
+    return h == 0 ? 1 : h;
+}
+// MP-ITEM-QUICK-END
+
+template<typename Items>
+static std::vector<uint64_t> mp_pile_quick( const Items &items )
+{
+    std::vector<uint64_t> out;
+    for( const item &it : items ) {
+        out.push_back( mp_item_quick( it ) );
+    }
+    return out;
+}
+
+// Every item in range is read in full once per this many scans, whatever its quick number
+// says, a different share of each pile each scan.
+static constexpr uint64_t ITEM_FULL_READ_PERIOD = 60;
+// Broadcasts that scanned.  An ack skips the scan and must not count: scans would then see
+// only every other number and half the items would never get their full read.
+static uint64_t g_tile_scan_seq = 0;
 
 // The type ids of a pile, in order, as 16 hex digits (FNV-1a).  This one DOES go on the
 // wire (items_patch), so it has to come out the same on every OS and compiler.
@@ -3283,6 +3392,8 @@ struct mp_tile_state {
     std::string partial_con_sig; // "construction:counter:ncomponents", empty = no build site
     // For items_patch (send only the items that changed, see build_tile_changes).
     std::vector<itype_id> item_types = {};  // that pile's type ids, same order
+    // mp_item_quick per item, same order: what it was when item_sigs[i] was read.
+    std::vector<uint64_t> item_quick = {};
     int patches_since_full = 0;
     bool resend_items = false;              // the client asked for the full pile
 };
@@ -8596,6 +8707,7 @@ static void handle_remote_action( const std::string &/*name*/, const std::string
                         if( !with_items ) {
                             now.item_sigs = std::move( prev->second.item_sigs );
                             now.item_types = std::move( prev->second.item_types );
+                            now.item_quick = std::move( prev->second.item_quick );
                             now.patches_since_full = prev->second.patches_since_full;
                             now.resend_items = prev->second.resend_items;
                         }
@@ -19498,6 +19610,7 @@ static mp_tile_state compute_tile_state( const tripoint_abs_ms &abs, const bool 
             st.item_sigs.push_back( mp_item_sync_sig( serialize( it ) ) );
         }
         st.item_types = mp_pile_types( m.i_at( bub ) );
+        st.item_quick = mp_pile_quick( m.i_at( bub ) );
     }
 
     const field &fld = m.field_at( bub );
@@ -19590,21 +19703,21 @@ static void mp_log_butcher_resend( const tripoint_abs_ms &abs, const mp_tile_sta
                     " changed=" + parts + detail );
 }
 
-// DIAGNOSTIC (2026-12-27, ROADMAP 1b) — why the host re-sends a pile nobody touched.
-// Meldonyi's client got one 3,455-item stash 18,719 times, nearly always with the same
-// items in the same order, and sent it back only 636 times, so something inside an item
-// changes on the host.  This names the first item and JSON member that differ from the
-// last send.  The member is found by reading back from the first differing character, so
-// for a nested value it is the innermost one.  One line per tile + item + member per
-// 60 s; its "(+N suppressed)" is how often that member caused a re-send.
-static void mp_log_tile_resend( const tripoint_abs_ms &abs, const std::string &was,
-                                const std::string &now )
+static size_t mp_first_diff( const std::string &was, const std::string &now )
 {
     size_t i = 0;
     const size_t n = std::min( was.size(), now.size() );
     while( i < n && was[i] == now[i] ) {
         ++i;
     }
+    return i;
+}
+
+// { item type, JSON member } at the first difference.
+static std::pair<std::string, std::string> mp_first_diff_member( const std::string &was,
+        const std::string &now )
+{
+    const size_t i = mp_first_diff( was, now );
     std::string type = "?";
     static const std::string type_key = "\"typeid\":\"";
     const size_t t = now.rfind( type_key, i );
@@ -19620,6 +19733,21 @@ static void mp_log_tile_resend( const tripoint_abs_ms &abs, const std::string &w
             member = now.substr( open + 1, colon - open - 1 );
         }
     }
+    return { type, member };
+}
+
+// DIAGNOSTIC (2026-12-27, ROADMAP 1b) — why the host re-sends a pile nobody touched.
+// Meldonyi's client got one 3,455-item stash 18,719 times, nearly always with the same
+// items in the same order, and sent it back only 636 times, so something inside an item
+// changes on the host.  This names the first item and JSON member that differ from the
+// last send.  The member is found by reading back from the first differing character, so
+// for a nested value it is the innermost one.  One line per tile + item + member per
+// 60 s; its "(+N suppressed)" is how often that member caused a re-send.
+static void mp_log_tile_resend( const tripoint_abs_ms &abs, const std::string &was,
+                                const std::string &now )
+{
+    const size_t i = mp_first_diff( was, now );
+    const auto [type, member] = mp_first_diff_member( was, now );
     const std::string where = std::to_string( abs.x() ) + "," + std::to_string( abs.y() ) + "," +
                               std::to_string( abs.z() );
     const size_t from = i > 40 ? i - 40 : 0;
@@ -19628,6 +19756,21 @@ static void mp_log_tile_resend( const tripoint_abs_ms &abs, const std::string &w
                   " sig_len=" + std::to_string( was.size() ) + "->" + std::to_string( now.size() ) +
                   " was=[" + was.substr( from, 100 ) + "] now=[" + now.substr( from, 100 ) + "]" );
 }
+
+// The rolling full read found an item that changed without its quick number moving: the
+// partner got it late, by up to ITEM_FULL_READ_PERIOD scans.  Names the item and member,
+// so the member can be added to mp_item_quick.
+static void mp_log_quick_miss( const std::string &was, const std::string &now )
+{
+    const auto [type, member] = mp_first_diff_member( was, now );
+    mp_log_every( "HOST-ITEM-QUICK-MISS:" + type + ":" + member, 60,
+                  "[cdda-mp] HOST-ITEM-QUICK-MISS item=" + type + " member=" + member );
+}
+
+// Item totals of this broadcast's scans, for the ITEM-SCAN line.
+static long long g_scan_items_us = 0;
+static long long g_scan_items_seen = 0;
+static long long g_scan_items_read = 0;
 
 // Server: scan the sync area and emit tile entries whose ter/furn/items changed since last broadcast.
 static std::string build_tile_changes( const tripoint_abs_ms &center, int radius )
@@ -19661,7 +19804,7 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
     // deferred so today's fast-forward testing is not complicated by it.
     using tsclk = std::chrono::steady_clock;
     long long ns_coord = 0, ns_terfurn = 0, ns_items = 0, ns_rest = 0, ns_diff = 0;
-    long long n_tiles = 0, n_with_items = 0, n_items_serialized = 0;
+    long long n_tiles = 0, n_with_items = 0, n_items_serialized = 0, n_items_seen = 0;
     const auto ts_fn0 = tsclk::now();
 
     for( int dy = -radius; dy <= radius; ++dy ) {
@@ -19705,19 +19848,48 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
             const auto ts_c = tsclk::now();
             ++n_tiles;
 
-            // Build item fingerprint and JSON simultaneously.
-            // Full item serialize() is used so nested pocket contents are included.
-            std::vector<std::string> item_jsons;
-            std::vector<std::string> item_sigs;
+            // Items: which of them differ from the last send.  Only those whose quick
+            // number moved are read in full (mp_item_quick), plus this scan's share of the
+            // rolling full read.  A pile whose item count changed is read whole.
+            auto &baseline = g_tile_baseline[abs];
             auto items = m.i_at( bub );
-            if( !items.empty() ) {
+            const size_t n_items = items.size();
+            const bool same_count = baseline.item_sigs.size() == n_items &&
+                                    baseline.item_quick.size() == n_items;
+            std::vector<std::string> item_jsons;    // empty string = not read
+            std::vector<std::string> item_sigs;     // likewise, until filled in below
+            std::vector<size_t> changed_items;
+            std::vector<uint64_t> item_quick;
+            if( n_items > 0 ) {
                 ++n_with_items;
+                n_items_seen += n_items;
+                item_quick.reserve( n_items );
+                const uint64_t share = g_tile_scan_seq + std::hash<tripoint_abs_ms> {}( abs );
+                size_t i = 0;
                 for( const item &it : items ) {
-                    ++n_items_serialized;
-                    item_jsons.push_back( serialize( it ) );
-                    item_sigs.push_back( mp_item_sync_sig( item_jsons.back() ) );
+                    const uint64_t quick = mp_item_quick( it );
+                    item_quick.push_back( quick );
+                    const bool quick_same = same_count && quick != 0 && quick == baseline.item_quick[i];
+                    if( !quick_same || ( share + i ) % ITEM_FULL_READ_PERIOD == 0 ) {
+                        ++n_items_serialized;
+                        std::string json = serialize( it );
+                        std::string sig = mp_item_sync_sig( json );
+                        if( !same_count || sig != baseline.item_sigs[i] ) {
+                            if( quick_same ) {
+                                mp_log_quick_miss( baseline.item_sigs[i], sig );
+                            }
+                            item_jsons.resize( n_items );
+                            item_sigs.resize( n_items );
+                            item_jsons[i] = std::move( json );
+                            item_sigs[i] = std::move( sig );
+                            changed_items.push_back( i );
+                        }
+                    }
+                    ++i;
                 }
             }
+            baseline.item_quick = std::move( item_quick );   // an emptied tile's go too
+            const bool items_changed = !same_count || !changed_items.empty();
 
             const auto ts_d = tsclk::now();
 
@@ -19767,12 +19939,21 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
             ns_items   += std::chrono::duration_cast<std::chrono::nanoseconds>( ts_d - ts_c ).count();
             ns_rest    += std::chrono::duration_cast<std::chrono::nanoseconds>( ts_e - ts_d ).count();
 
-            auto &baseline = g_tile_baseline[abs];
             if( !baseline.resend_items && baseline.ter == ter_str && baseline.furn == furn_str &&
-                baseline.item_sigs == item_sigs && baseline.fields_sig == fields_sig &&
+                !items_changed && baseline.fields_sig == fields_sig &&
                 baseline.trap_sig == trap_sig && baseline.graffiti_sig == graffiti_sig &&
                 baseline.partial_con_sig == partial_con_sig ) {
                 continue; // Nothing changed — skip this tile.
+            }
+            // This tile is sent: the unread items are as they were at the last send.
+            item_jsons.resize( n_items );
+            item_sigs.resize( n_items );
+            if( same_count ) {
+                for( size_t i = 0; i < n_items; ++i ) {
+                    if( item_sigs[i].empty() ) {
+                        item_sigs[i] = baseline.item_sigs[i];
+                    }
+                }
             }
             // GH #29: a corpse pile re-sent while the partner butchers (see
             // mp_log_butcher_resend).  Gated on the partner's activity first, so the
@@ -19785,7 +19966,7 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
                                        fields_sig, trap_sig, graffiti_sig, partial_con_sig } );
             }
             // Only a tile that had items at the last send: a first send isn't a re-send.
-            if( !baseline.item_sigs.empty() && baseline.item_sigs != item_sigs ) {
+            if( !baseline.item_sigs.empty() && items_changed ) {
                 mp_log_tile_resend( abs, mp_join_sigs( baseline.item_sigs ), mp_join_sigs( item_sigs ) );
             }
             const bool had_pc = !baseline.partial_con_sig.empty();
@@ -19799,18 +19980,9 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
             // type ids of the pile they belong to so the client can tell whether its copy
             // is that pile (mp_apply_items_patch).  It asks for the full list if it isn't.
             // Every ITEM_KEYFRAME-th update of a tile sends the full list anyway.
-            std::vector<size_t> changed_items;
-            bool patch_items = !baseline.ter.empty() && !baseline.resend_items &&
-                               baseline.item_sigs.size() == item_sigs.size() &&
-                               baseline.patches_since_full < ITEM_KEYFRAME;
-            if( patch_items ) {
-                for( size_t i = 0; i < item_sigs.size(); ++i ) {
-                    if( baseline.item_sigs[i] != item_sigs[i] ) {
-                        changed_items.push_back( i );
-                    }
-                }
-                patch_items = changed_items.empty() || changed_items.size() < item_sigs.size();
-            }
+            const bool patch_items = !baseline.ter.empty() && !baseline.resend_items && same_count &&
+                                     baseline.patches_since_full < ITEM_KEYFRAME &&
+                                     ( changed_items.empty() || changed_items.size() < n_items );
             std::string items_member;
             if( patch_items ) {
                 items_member = ",\"items_patch\":{\"n\":" + std::to_string( item_sigs.size() ) +
@@ -19825,8 +19997,11 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
                 dbg_spared_items += static_cast<int>( item_sigs.size() - changed_items.size() );
             } else {
                 items_member = ",\"items\":[";
-                for( size_t k = 0; k < item_jsons.size(); ++k ) {
-                    items_member += ( k ? "," : "" ) + item_jsons[k];
+                size_t k = 0;
+                for( const item &it : items ) {
+                    items_member += ( k ? "," : "" ) +
+                                    ( item_jsons[k].empty() ? serialize( it ) : item_jsons[k] );
+                    ++k;
                 }
                 items_member += "]";
                 baseline.patches_since_full = 0;
@@ -19908,8 +20083,13 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
                     "us rest=" + std::to_string( ns_rest / 1000 ) +
                     "us baseline_and_emit=" + std::to_string( ns_diff / 1000 ) +
                     "us | tiles_with_items=" + std::to_string( n_with_items ) +
-                    " items_serialized=" + std::to_string( n_items_serialized ) );
+                    " items_serialized=" + std::to_string( n_items_serialized ) +
+                    " of " + std::to_string( n_items_seen ) );
         }
+        // Per broadcast rather than per slow scan: a scan that got fast stops logging above.
+        g_scan_items_us += ns_items / 1000;
+        g_scan_items_seen += n_items_seen;
+        g_scan_items_read += n_items_serialized;
     }
     if( dbg_delta_items > 0 || dbg_delta_fields > 0 || dbg_delta_terfurn > 0 ) {
         mp_log_every( "tile_delta", 10, "[cdda-mp] tile_delta: terfurn=" + std::to_string( dbg_delta_terfurn ) +
@@ -20545,6 +20725,9 @@ static void mp_host_apply_items_patch( const tripoint_abs_ms &abs, int n, const 
             static_cast<int>( known->second.item_sigs.size() ) == n ) {
             known->second.item_sigs[idx] = mp_item_sync_sig( serialize( it ) );
             known->second.item_types[idx] = it.typeId();
+            if( static_cast<int>( known->second.item_quick.size() ) == n ) {
+                known->second.item_quick[idx] = mp_item_quick( it );
+            }
         }
     } );
     if( !ok ) {
@@ -22856,6 +23039,9 @@ std::string serialize_remote_player_state( bool skip_tile_scan )
     // next turn — the one failure mode that would cost tile sync — so the reset is
     // paired with the scans here rather than left to any caller.
     g_scan_visited_this_broadcast.clear();
+    if( !skip_tile_scan ) {
+        ++g_tile_scan_seq;
+    }
     const auto srp_t0 = std::chrono::steady_clock::now();
     // MP PERF 2026-08-15 — the "wait" ack passes skip_tile_scan. Measured: the host
     // builds 2.20 full state packets per game turn (1832 SRP-BREAKDOWN vs 831
@@ -22930,6 +23116,14 @@ std::string serialize_remote_player_state( bool skip_tile_scan )
     // both positions, i.e. up to 8 scans of 1681 tiles each per turn. TILE-SCAN
     // only ever logged the first, so the other seven have never been measured.
     const auto srp_t_scans = srpclk::now();
+    if( !skip_tile_scan ) {
+        mp_log_every( "ITEM-SCAN", 10, "[cdda-mp] ITEM-SCAN: " + std::to_string( g_scan_items_us ) +
+                      "us for " + std::to_string( g_scan_items_seen ) + " items in range, read in full: " +
+                      std::to_string( g_scan_items_read ) );
+        g_scan_items_us = 0;
+        g_scan_items_seen = 0;
+        g_scan_items_read = 0;
+    }
 
     // Per-bodypart HP for accurate client sidebar display.
     std::string bparts_json = "[";
