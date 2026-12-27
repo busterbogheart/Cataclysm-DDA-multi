@@ -10188,6 +10188,7 @@ static void mp_drain_pending_omsync()
     }
     if( done ) {
         g_pending_omsync.erase( g_pending_omsync.begin() );
+        display::invalidate_overmap_cache();
         g->invalidate_main_ui_adaptor();   // one repaint once the region is complete
         mp_log( "[cdda-mp] OMSYNC apply DONE (chunked) z=" + std::to_string( done_z ) );
     }
@@ -15357,7 +15358,9 @@ static bool apply_one_state_message( const std::string &msg )
             std::vector<bool> pal_ok;
             for( const JsonValue &pv : jo.get_array( "pal" ) ) {
                 const oter_str_id sid( pv.get_string() );
-                const bool ok = sid.is_valid();
+                // Empty = the host has not generated that cell.  "" is also a real
+                // oter ("nothing"), so is_valid() alone would blank our own tile.
+                const bool ok = !sid.str().empty() && sid.is_valid();
                 palette.push_back( ok ? sid.id() : oter_id() );
                 pal_ok.push_back( ok );
             }
@@ -15448,6 +15451,8 @@ static bool apply_one_state_message( const std::string &msg )
                     }
                 }
                 if( prio_applied > 0 ) {
+                    // The sidebar map caches its text until the avatar changes omt.
+                    display::invalidate_overmap_cache();
                     g->invalidate_main_ui_adaptor();
                 }
             }
