@@ -1423,6 +1423,36 @@ static std::string mp_item_sync_sig( std::string json )
     return json;
 }
 
+// One item's fingerprint, for the per-item baselines (what each side last sent or
+// received).  Local to this process: std::hash differs between standard libraries,
+// so it must never go on the wire.
+static size_t mp_item_sync_hash( const std::string &json )
+{
+    return std::hash<std::string> {}( mp_item_sync_sig( json ) );
+}
+
+// The type ids of a pile, in order, as 16 hex digits (FNV-1a).  This one DOES go on the
+// wire (items_patch), so it has to come out the same on every OS and compiler.
+template<typename Items>
+static std::string mp_pile_types_key( const Items &items )
+{
+    uint64_t h = 14695981039346656037ULL;
+    const auto mix = [&h]( const char c ) {
+        h = ( h ^ static_cast<unsigned char>( c ) ) * 1099511628211ULL;
+    };
+    for( const item &it : items ) {
+        for( const char c : it.typeId().str() ) {
+            mix( c );
+        }
+        mix( ',' );
+    }
+    std::string out;
+    for( int shift = 60; shift >= 0; shift -= 4 ) {
+        out += "0123456789abcdef"[( h >> shift ) & 0xF];
+    }
+    return out;
+}
+
 // Host or client, right after the partner's copy of a pile replaced the items at
 // `abs` (i_clear + add_item): if our own avatar is pulping that tile, point its
 // ACT_PULP at the new corpse objects (pulp_activity_actor::mp_reacquire_corpses)
@@ -3233,6 +3263,11 @@ struct mp_tile_state {
     std::string trap_sig;     // trap id string, empty = tr_null (no placed trap)
     std::string graffiti_sig; // empty = no graffiti
     std::string partial_con_sig; // "construction:counter:ncomponents", empty = no build site
+    // For items_patch (send only the items that changed, see build_tile_changes).
+    std::vector<size_t> item_hashes = {};   // mp_item_sync_hash per item, in pile order
+    std::string item_types_key = {};        // mp_pile_types_key of that pile
+    int patches_since_full = 0;
+    bool resend_items = false;              // the client asked for the full pile
 };
 static std::unordered_map<tripoint_abs_ms, mp_tile_state> g_tile_baseline;
 // MP PERF 2026-08-15 — tiles already visited by an earlier build_tile_changes()
@@ -3285,7 +3320,8 @@ static void mp_apply_partial_con_obj( const tripoint_bub_ms &bub, JsonObject po 
 // the host's own state ping-pongs back as ~80 KB per turn.  apply_tile_changes
 // refreshes these baselines from server-pushed state so the next outgoing
 // build_client_tile_changes recognizes the tile as unchanged and skips it.
-static std::unordered_map<tripoint_abs_ms, std::string> g_client_item_baseline;
+// Items: one mp_item_sync_hash per item, in pile order.
+static std::unordered_map<tripoint_abs_ms, std::vector<size_t>> g_client_item_baseline;
 static std::unordered_map<tripoint_abs_ms, std::string> g_client_terfurn_baseline;
 static std::unordered_map<tripoint_abs_ms, std::string> g_client_trap_baseline;
 static std::unordered_map<tripoint_abs_ms, std::string> g_client_graffiti_baseline;
@@ -7167,6 +7203,27 @@ static void handle_remote_action( const std::string &/*name*/, const std::string
                 std::to_string( g_tile_baseline.size() ) + " sent-tile records) and submaps" );
         g_tile_baseline.clear();
         mp_reset_map_sync();
+        return;
+    }
+
+    // An items_patch didn't fit the client's pile (mp_apply_items_patch): send that
+    // tile's full item list with the next broadcast.
+    if( msg.find( "\"type\":\"tile_items_request\"" ) != std::string::npos ) {
+        try {
+            JsonValue jv = json_loader::from_string( msg );
+            JsonObject jo = jv.get_object();
+            jo.allow_omitted_members();
+            const tripoint_abs_ms abs( jo.get_int( "x" ), jo.get_int( "y" ), jo.get_int( "z" ) );
+            const auto it = g_tile_baseline.find( abs );
+            if( it != g_tile_baseline.end() ) {
+                it->second.resend_items = true;
+            }
+            mp_log_every( "HOST-TILE-ITEMS-REQ", 10, "[cdda-mp] HOST-TILE-ITEMS-REQ @ " +
+                          abs.to_string_writable() + " known=" +
+                          ( it != g_tile_baseline.end() ? "1" : "0" ) );
+        } catch( const JsonError &e ) {
+            mp_log( "[cdda-mp] tile_items_request parse error: " + std::string( e.what() ) );
+        }
         return;
     }
 
@@ -14343,6 +14400,7 @@ void process_mp_events()
                || data.find( "\"type\":\"resync_request\"" ) != std::string::npos
                || data.find( "\"type\":\"mon_keyframe_request\"" ) != std::string::npos
                || data.find( "\"type\":\"tile_resync_request\"" ) != std::string::npos
+               || data.find( "\"type\":\"tile_items_request\"" ) != std::string::npos
                || data.find( "\"type\":\"heartbeat\"" ) != std::string::npos
                || data.find( "\"type\":\"peer_modal\"" ) != std::string::npos
                || data.find( "\"client_tile_changes\":" ) != std::string::npos;
@@ -17509,7 +17567,7 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
 
             // Items — baseline-gated so we only send when the tile changes.
             // Full item serialize() is used so nested pocket contents are included.
-            std::string items_sig;
+            std::vector<size_t> item_hashes;
             std::string items_json = "[]";
             auto items = m.i_at( bub );
             if( !items.empty() ) {
@@ -17517,7 +17575,7 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
                 bool ifirst = true;
                 for( const item &it : items ) {
                     const std::string item_json = serialize( it );
-                    items_sig += mp_item_sync_sig( item_json ) + ',';
+                    item_hashes.push_back( mp_item_sync_hash( item_json ) );
                     if( !ifirst ) {
                         items_json += ',';
                     }
@@ -17527,10 +17585,10 @@ static std::string build_client_tile_changes( int radius = 10, bool seed_unseen 
                 items_json += "]";
             }
             auto &item_baseline = g_client_item_baseline[abs];
-            const bool items_changed = ( item_baseline != items_sig );
+            const bool items_changed = ( item_baseline != item_hashes );
             if( items_changed ) {
-                item_baseline = items_sig;
-                if( !items_sig.empty() && !seed_unseen ) {
+                item_baseline = item_hashes;
+                if( !item_hashes.empty() && !seed_unseen ) {
                     mp_log( "[cdda-mp] client tile items @ " +
                             std::to_string( abs.x() ) + "," +
                             std::to_string( abs.y() ) + "," +
@@ -19328,8 +19386,11 @@ static mp_tile_state compute_tile_state( const tripoint_abs_ms &abs )
     st.furn = m.furn( bub ).id().str();
 
     for( const item &it : m.i_at( bub ) ) {
-        st.items_sig += mp_item_sync_sig( serialize( it ) ) + ',';
+        const std::string sig = mp_item_sync_sig( serialize( it ) );
+        st.item_hashes.push_back( std::hash<std::string> {}( sig ) );
+        st.items_sig += sig + ',';
     }
+    st.item_types_key = mp_pile_types_key( m.i_at( bub ) );
 
     const field &fld = m.field_at( bub );
     if( fld.field_count() > 0 ) {
@@ -19458,6 +19519,9 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
     int dbg_delta_items = 0;
     int dbg_delta_fields = 0;
     int dbg_delta_terfurn = 0;
+    int dbg_full_items = 0;      // items sent as part of a whole pile
+    int dbg_patched_items = 0;   // items sent on their own (items_patch)
+    int dbg_spared_items = 0;    // unchanged items those patches left out
     std::string out = "[";
     bool first = true;
     map &m = get_map();
@@ -19527,23 +19591,18 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
             // Build item fingerprint and JSON simultaneously.
             // Full item serialize() is used so nested pocket contents are included.
             std::string items_sig;
-            std::string items_json = "[]";
+            std::vector<std::string> item_jsons;
+            std::vector<size_t> item_hashes;
             auto items = m.i_at( bub );
             if( !items.empty() ) {
                 ++n_with_items;
-                items_json = "[";
-                bool ifirst = true;
                 for( const item &it : items ) {
                     ++n_items_serialized;
-                    const std::string item_json = serialize( it );
-                    items_sig += mp_item_sync_sig( item_json ) + ',';
-                    if( !ifirst ) {
-                        items_json += ',';
-                    }
-                    ifirst = false;
-                    items_json += item_json;
+                    item_jsons.push_back( serialize( it ) );
+                    const std::string sig = mp_item_sync_sig( item_jsons.back() );
+                    item_hashes.push_back( std::hash<std::string> {}( sig ) );
+                    items_sig += sig + ',';
                 }
-                items_json += "]";
             }
 
             const auto ts_d = tsclk::now();
@@ -19595,7 +19654,7 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
             ns_rest    += std::chrono::duration_cast<std::chrono::nanoseconds>( ts_e - ts_d ).count();
 
             auto &baseline = g_tile_baseline[abs];
-            if( baseline.ter == ter_str && baseline.furn == furn_str &&
+            if( !baseline.resend_items && baseline.ter == ter_str && baseline.furn == furn_str &&
                 baseline.items_sig == items_sig && baseline.fields_sig == fields_sig &&
                 baseline.trap_sig == trap_sig && baseline.graffiti_sig == graffiti_sig &&
                 baseline.partial_con_sig == partial_con_sig ) {
@@ -19616,6 +19675,51 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
                 mp_log_tile_resend( abs, baseline.items_sig, items_sig );
             }
             const bool had_pc = !baseline.partial_con_sig.empty();
+
+            // ITEMS: send only what changed.  Any change on a tile used to send its whole
+            // item list, and the client rebuilt the pile from it (i_clear + add_item).
+            // Measured 2026-12-27: a switched-on laptop on a 503-item pile re-sent all 503
+            // every turn as its battery ticked; the same happened for a changed field with
+            // no item change at all.  When the client already has this pile and it holds as
+            // many items as before, send the changed ones by position, plus the count and
+            // type ids of the pile they belong to so the client can tell whether its copy
+            // is that pile (mp_apply_items_patch).  It asks for the full list if it isn't.
+            // Every ITEM_KEYFRAME-th update of a tile sends the full list anyway, like the
+            // monster keyframe, because equal type ids don't prove equal contents.
+            constexpr int ITEM_KEYFRAME = 120;
+            std::vector<size_t> changed_items;
+            bool patch_items = !baseline.ter.empty() && !baseline.resend_items &&
+                               baseline.item_hashes.size() == item_hashes.size() &&
+                               baseline.patches_since_full < ITEM_KEYFRAME;
+            if( patch_items ) {
+                for( size_t i = 0; i < item_hashes.size(); ++i ) {
+                    if( baseline.item_hashes[i] != item_hashes[i] ) {
+                        changed_items.push_back( i );
+                    }
+                }
+                patch_items = changed_items.empty() || changed_items.size() < item_hashes.size();
+            }
+            std::string items_member;
+            if( patch_items ) {
+                items_member = ",\"items_patch\":{\"n\":" + std::to_string( item_hashes.size() ) +
+                               ",\"types\":\"" + baseline.item_types_key + "\",\"set\":[";
+                for( size_t k = 0; k < changed_items.size(); ++k ) {
+                    items_member += ( k ? ",[" : "[" ) + std::to_string( changed_items[k] ) + "," +
+                                    item_jsons[changed_items[k]] + "]";
+                }
+                items_member += "]}";
+                ++baseline.patches_since_full;
+                dbg_patched_items += static_cast<int>( changed_items.size() );
+                dbg_spared_items += static_cast<int>( item_hashes.size() - changed_items.size() );
+            } else {
+                items_member = ",\"items\":[";
+                for( size_t k = 0; k < item_jsons.size(); ++k ) {
+                    items_member += ( k ? "," : "" ) + item_jsons[k];
+                }
+                items_member += "]";
+                baseline.patches_since_full = 0;
+                dbg_full_items += static_cast<int>( item_hashes.size() );
+            }
             // MP DIAG (2026-07-29, rejoin resync scope): capture BEFORE
             // overwriting so a ter/furn change (e.g. taking down a flag) gets
             // its own log line the way items/fields already do — that log
@@ -19628,6 +19732,9 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
             baseline.ter          = ter_str;
             baseline.furn         = furn_str;
             baseline.items_sig    = items_sig;
+            baseline.item_hashes  = item_hashes;
+            baseline.item_types_key = mp_pile_types_key( items );
+            baseline.resend_items = false;
             baseline.fields_sig   = fields_sig;
             baseline.trap_sig     = trap_sig;
             baseline.graffiti_sig = graffiti_sig;
@@ -19662,7 +19769,7 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
                    + ",\"z\":" + std::to_string( abs.z() )
                    + ",\"ter\":\"" + ter_str + "\""
                    + ",\"furn\":\"" + furn_str + "\""
-                   + ",\"items\":" + items_json
+                   + items_member
                    + ",\"fields\":" + fields_json
                    + ",\"trap\":\"" + ( trap_sig.empty() ? "tr_null" : trap_sig ) + "\""
                    + ",\"graffiti\":\"" + json_escape_str( graffiti_sig ) + "\"";
@@ -19696,7 +19803,10 @@ static std::string build_tile_changes( const tripoint_abs_ms &center, int radius
     if( dbg_delta_items > 0 || dbg_delta_fields > 0 || dbg_delta_terfurn > 0 ) {
         mp_log_every( "tile_delta", 10, "[cdda-mp] tile_delta: terfurn=" + std::to_string( dbg_delta_terfurn ) +
                 " items=" + std::to_string( dbg_delta_items ) +
-                " fields=" + std::to_string( dbg_delta_fields ) + " tiles changed" );
+                " fields=" + std::to_string( dbg_delta_fields ) + " tiles changed" +
+                " | items full=" + std::to_string( dbg_full_items ) +
+                " patched=" + std::to_string( dbg_patched_items ) +
+                " spared=" + std::to_string( dbg_spared_items ) );
     }
     return out;
 }
@@ -20177,6 +20287,83 @@ static std::string build_monster_list( const tripoint_abs_ms &center, int radius
     return out;
 }
 
+// Client: ask for a tile's full item list because an items_patch didn't fit our pile.
+// Not when the pile holds changes of our own that we haven't sent yet: those go out with
+// our next action and the host rebuilds its pile from them, while a full list built
+// before that would erase them here.
+static void mp_request_tile_items( const tripoint_abs_ms &abs, const char *why )
+{
+    map &m = get_map();
+    std::vector<size_t> now;
+    for( const item &it : m.i_at( m.get_bub( abs ) ) ) {
+        now.push_back( mp_item_sync_hash( serialize( it ) ) );
+    }
+    const auto known = g_client_item_baseline.find( abs );
+    const bool unsent = known != g_client_item_baseline.end() && known->second != now;
+    mp_log_every( "CLI-ITEMS-PATCH-MISS@" + abs.to_string_writable(), 10,
+                  "[cdda-mp] CLI-ITEMS-PATCH-MISS @ " + abs.to_string_writable() + " why=" + why +
+                  " local_n=" + std::to_string( now.size() ) +
+                  ( unsent ? " (own unsent changes, not asking)" : " (asking for the full pile)" ) );
+    if( !unsent ) {
+        client_send( "{\"type\":\"tile_items_request\",\"x\":" + std::to_string( abs.x() ) +
+                     ",\"y\":" + std::to_string( abs.y() ) + ",\"z\":" + std::to_string( abs.z() ) + "}" );
+    }
+}
+
+// Client: replace only the items the host says changed (items_patch, see
+// build_tile_changes), leaving every other item object on the tile alone, so anything
+// holding a reference to one of those keeps it.
+static void mp_apply_items_patch( const tripoint_abs_ms &abs, int n, const std::string &types,
+                                  std::vector<std::pair<int, item>> set )
+{
+    map &m = get_map();
+    if( !m.inbounds( abs ) ) {
+        return;
+    }
+    const tripoint_bub_ms bub = m.get_bub( abs );
+    map_stack pile = m.i_at( bub );
+    if( static_cast<int>( pile.size() ) != n || mp_pile_types_key( pile ) != types ) {
+        mp_request_tile_items( abs, "pile differs" );
+        return;
+    }
+    if( set.empty() ) {
+        return;
+    }
+    const mp_butcher_probe butcher_before = mp_butcher_probe_tile( abs );
+    std::vector<size_t> &baseline = g_client_item_baseline[abs];
+    size_t next = 0;
+    int idx = 0;
+    for( auto it = pile.begin(); it != pile.end() && next < set.size(); ++it, ++idx ) {
+        if( set[next].first != idx ) {
+            continue;
+        }
+        item &fresh = set[next].second;
+        // The same preparation map::add_item gives an arriving item.
+        if( fresh.has_temperature() && !fresh.is_corpse() ) {
+            fresh.process( m, nullptr, bub );
+        }
+        fresh.preserve_location( abs );
+        item_location loc( map_cursor( abs ), &*it );
+        m.update_lum( loc, false );
+        *it = std::move( fresh );
+        // Assigning drops references to this one item, the active-item cache's included.
+        loc = item_location( map_cursor( abs ), &*it );
+        m.update_lum( loc, true );
+        m.make_active( loc );
+        // Only this item's entry: a change of our own elsewhere in the pile that we
+        // haven't sent yet must still differ from the baseline at our next scan.
+        if( static_cast<int>( baseline.size() ) == n ) {
+            baseline[idx] = mp_item_sync_hash( serialize( *it ) );
+        }
+        ++next;
+    }
+    mp_butcher_after_replace( "CLI-BUTCHER-REACQUIRE", abs, butcher_before );
+    mp_client_pulp_reacquire_after_replace( abs );
+    mp_log_every( "CLI-ITEMS-PATCH@" + abs.to_string_writable(), 10,
+                  "[cdda-mp] CLI-ITEMS-PATCH @ " + abs.to_string_writable() + " set=" +
+                  std::to_string( set.size() ) + " of n=" + std::to_string( n ) );
+}
+
 // Client: apply terrain, furniture, and item changes received from the server.
 static void apply_tile_changes( JsonObject &jo )
 {
@@ -20329,6 +20516,41 @@ static void apply_tile_changes( JsonObject &jo )
             }
         }
 
+        if( to.has_object( "items_patch" ) ) {
+            JsonObject po = to.get_object( "items_patch" );
+            po.allow_omitted_members();
+            const int n = po.get_int( "n" );
+            const std::string types = po.get_string( "types" );
+            std::vector<std::pair<int, item>> set;
+            bool readable = true;
+            for( const JsonValue &ev : po.get_array( "set" ) ) {
+                try {
+                    JsonArray pair = ev.get_array();
+                    const int idx = pair.get_int( 0 );
+                    item new_item;
+                    JsonObject io = pair.get_object( 1 );
+                    io.allow_omitted_members();
+                    new_item.deserialize( io );
+                    mp_disarm_synced_copy( new_item, "ground" );
+                    set.emplace_back( idx, std::move( new_item ) );
+                } catch( const JsonError & ) {
+                    readable = false;
+                }
+            }
+            const bool held = mp_ui_holds_item_refs();
+            if( !readable ) {
+                mp_request_tile_items( abs, "unreadable item" );
+            } else if( !held ) {
+                mp_apply_items_patch( abs, n, types, std::move( set ) );
+            } else if( !set.empty() ) {
+                // Same deferral as the full list above.  A patch that sets nothing is only
+                // a check, pointless while an earlier apply may still be waiting.
+                mp_defer_item_apply( [abs, n, types, set = std::move( set )]() mutable {
+                    mp_apply_items_patch( abs, n, types, std::move( set ) );
+                } );
+            }
+        }
+
         if( to.has_array( "fields" ) ) {
             // Clear all existing fields on this tile, then apply the server's set.
             field &fld = m.field_at( bub );
@@ -20408,11 +20630,14 @@ static void apply_tile_changes( JsonObject &jo )
             const furn_id &cur_furn = m.furn( bub );
             g_client_terfurn_baseline[abs] = cur_ter.id().str() + '|' + cur_furn.id().str();
 
-            std::string cur_items_sig;
-            for( const item &it : m.i_at( bub ) ) {
-                cur_items_sig += mp_item_sync_sig( serialize( it ) ) + ',';
+            // Items only after a full list; mp_apply_items_patch keeps its own entries.
+            if( to.has_array( "items" ) ) {
+                std::vector<size_t> cur_items;
+                for( const item &it : m.i_at( bub ) ) {
+                    cur_items.push_back( mp_item_sync_hash( serialize( it ) ) );
+                }
+                g_client_item_baseline[abs] = std::move( cur_items );
             }
-            g_client_item_baseline[abs] = cur_items_sig;
 
             std::string cur_fields_sig;
             const field &cur_fld = m.field_at( bub );
