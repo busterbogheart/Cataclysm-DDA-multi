@@ -5315,6 +5315,74 @@ static void apply_npc_sync( const JsonObject &jn )
 // Remove every NPC with the given name from both the active critter list and the
 // overmap buffer. Eliminates artifacts left by previous sessions before the
 // ID-tracking cleanup mechanism existed.
+
+// Weather: the host's, on both sides.  The two processes share the world seed, but wind is
+// rolled from each one's own RNG, the time of the next weather check is random, and the
+// weather type is judged at each one's own avatar, so they drifted apart (client Fog, host
+// Clear, seen 2026-12-27) and with them the sight ranges: fog has a sight penalty.
+// The client pins the host's type and wind through weather_manager's own overrides and
+// makes a check due, so SP's update_weather() makes the change with all that belongs to it
+// (sight caches, ambient sound, the "weather changed" interrupt, ACT_WAIT_WEATHER, EOCs).
+// Temperature, humidity and pressure need no sync: seed + position + time.
+static bool g_client_weather_pinned = false;
+
+// Host: snow is given for the client's own tile; it builds up over the whole history of
+// the world, which a joining client doesn't have.
+static std::string mp_weather_json( const tripoint_abs_ms &client_pos )
+{
+    const weather_manager &w = get_weather();
+    const double snow = w.get_snow_depth_mm( project_to<coords::omt>( client_pos ) );
+    return "{\"id\":\"" + w.weather_id.str() + "\",\"dir\":" + std::to_string( w.winddirection ) +
+           ",\"wind\":" + std::to_string( w.windspeed ) +
+           ",\"snow\":" + std::to_string( static_cast<int>( std::lround( snow ) ) ) + "}";
+}
+
+static void mp_client_apply_weather( JsonObject wo )
+{
+    wo.allow_omitted_members();
+    weather_manager &w = get_weather();
+    const weather_type_id id( wo.get_string( "id", "" ) );
+    // Null until the host's first weather check.
+    if( !id.is_valid() || id == WEATHER_NULL ) {
+        return;
+    }
+    const int dir = wo.get_int( "dir", 0 );
+    const int wind = wo.get_int( "wind", 0 );
+    if( w.weather_override != id || w.wind_direction_override != dir || w.windspeed_override != wind ) {
+        mp_log_every( "CLI-WEATHER:" + id.str(), 10,
+                      "[cdda-mp] CLI-WEATHER: " + w.weather_id.str() + " -> " + id.str() +
+                      " wind=" + std::to_string( w.windspeed ) + "@" + std::to_string( w.winddirection ) +
+                      " -> " + std::to_string( wind ) + "@" + std::to_string( dir ) );
+        w.weather_override = id;
+        w.wind_direction_override = dir;
+        w.windspeed_override = wind;
+        w.nextweather = calendar::turn;   // the next update_weather() applies it
+        g_client_weather_pinned = true;
+    }
+    const tripoint_abs_omt here = get_avatar().pos_abs_omt();
+    const double snow = wo.get_int( "snow", 0 );
+    if( std::abs( w.get_snow_depth_mm( here ) - snow ) > 2.0 ) {
+        omt_snow_state state;
+        state.depth_mm = snow;
+        state.last_update = calendar::turn;
+        w.snow_depth_map[tripoint_abs_omt( here.xy(), 0 )] = state;
+    }
+}
+
+// The overrides aren't saved, but they outlive the world in this process and would hold
+// the weather still in the next solo game.
+static void mp_client_unpin_weather()
+{
+    if( !g_client_weather_pinned ) {
+        return;
+    }
+    g_client_weather_pinned = false;
+    weather_manager &w = get_weather();
+    w.weather_override = WEATHER_NULL;
+    w.wind_direction_override.reset();
+    w.windspeed_override.reset();
+}
+
 // Reset per-world MP state when a world is unloaded (quit-to-menu). The
 // stale-NPC sweep is one-shot per world load via mp_cleanup_done; without this
 // reset, re-entering a world in the same process skips the sweep and leaves
@@ -5325,6 +5393,7 @@ static void apply_npc_sync( const JsonObject &jn )
 void mp_on_world_exit()
 {
     mp_cleanup_done = false;
+    mp_client_unpin_weather();
     // The host-overlay proxy is a WORLD-lifetime NPC, but these trackers are
     // process-lifetime statics. On quit-to-menu the world (and the proxy NPC)
     // unloads while client_host_npc_spawned stays true / client_host_npc_id
@@ -15983,6 +16052,9 @@ static bool apply_one_state_message( const std::string &msg )
             }
             calendar::turn = host_turn;
         }
+        if( jo.has_object( "weather" ) ) {
+            mp_client_apply_weather( jo.get_object( "weather" ) );
+        }
         // Adopt the host's game-start anchors so survival/date-since-start math
         // measures from the host's world, not the client's scratch world (the
         // "survived 218 days" achievement bug, 2026-07-19).  Applied every state
@@ -23662,6 +23734,7 @@ std::string serialize_remote_player_state( bool skip_tile_scan )
     std::string srp_out = "{\"type\":\"state\","
            "\"client_rejoin\":" + std::string( client_rejoin ? "true" : "false" ) + ","
            "\"calendar_turn\":" + std::to_string( to_turn<int>( calendar::turn ) ) + ","
+           "\"weather\":" + mp_weather_json( pos ) + ","
            "\"host_waiting\":" + std::string( mp_turn_show_green() ? "false" : "true" ) + ","
            "\"ff_hurt_hold\":" + std::string( mp_partner_recently_hurt() ? "true" : "false" ) + ","
            // Host's game-start anchors so the client's "survived N days" (and any
