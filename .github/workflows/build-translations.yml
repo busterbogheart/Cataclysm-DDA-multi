@@ -151,9 +151,14 @@ jobs:
                     --jq '.[] | select(.name | endswith(".po")) | .name')
           for n in ${names}; do
             echo "  ${n}"
-            gh api -H "Accept: application/vnd.github.raw" \
-              "repos/${GITHUB_REPOSITORY}/contents/lang/po/${n}?ref=${PO_ARCHIVE_REF}" \
-              > "lang/po/${n}"
+            # curl, not `gh api`: newer gh refuses to write a response holding
+            # control characters, and two archived files have a stray one each
+            # (it_IT U+0088, zh_TW U+0008).
+            curl -fsSL --retry 3 \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github.raw" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/contents/lang/po/${n}?ref=${PO_ARCHIVE_REF}" \
+              -o "lang/po/${n}"
           done
           ls -la lang/po
 
