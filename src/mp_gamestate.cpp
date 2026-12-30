@@ -22,6 +22,7 @@
 #include "mood_face.h"
 #include "martialarts.h"
 #include "magic.h"
+#include "bionics.h"
 #include "calendar.h"
 #include "cata_utility.h"
 #include "character_id.h"
@@ -3814,6 +3815,138 @@ static std::string mp_proxy_lost_effects_field( npc &proxy )
 }
 
 // ---------------------------------------------------------------------------
+// Bionics and bionic power: client → proxy mirror (character ownership table).
+// The proxy had no bionics, so every hit the host resolved against it ignored the
+// client's: ADS, uncanny dodge, the offensive defence system, armour CBMs and all
+// CBM enchantments.
+//
+// The client owns the list and the power.  The host's world also SPENDS power (ADS
+// absorbing a hit, a dodge), or gains it, on the proxy only; that change goes back
+// as proxy_power_delta.  Power the client spent itself is never in the delta,
+// because the baseline is re-taken each time the client's own value is applied.
+static std::string g_client_bionics_sig_sent;
+static bool g_proxy_power_known = false;       // host: the client's value has arrived
+static int64_t g_proxy_power_baseline_mj = 0;  // host: proxy power at the last look
+static int64_t g_proxy_power_pending_mj = 0;   // host: change not yet sent to the client
+
+static int64_t mp_power_mj( const Character &who )
+{
+    return units::to_millijoule( who.get_power_level() );
+}
+
+// Host: move what the world did to the proxy's power since the last look to pending.
+static void mp_bank_proxy_power( const npc &proxy )
+{
+    if( !g_proxy_power_known ) {
+        return;
+    }
+    const int64_t now = mp_power_mj( proxy );
+    g_proxy_power_pending_mj += now - g_proxy_power_baseline_mj;
+    g_proxy_power_baseline_mj = now;
+}
+
+static void mp_reset_proxy_bionics()
+{
+    g_proxy_power_known = false;
+    g_proxy_power_baseline_mj = 0;
+    g_proxy_power_pending_mj = 0;
+}
+
+static std::string mp_proxy_power_field( const npc &proxy )
+{
+    mp_bank_proxy_power( proxy );
+    if( g_proxy_power_pending_mj == 0 ) {
+        return std::string();
+    }
+    const std::string delta = std::to_string( g_proxy_power_pending_mj );
+    g_proxy_power_pending_mj = 0;
+    mp_log_sampled( "PROXY-POWER", "delta", 5, "[cdda-mp] PROXY-POWER: the world changed the proxy's "
+                    "bionic power by " + delta + " mJ" );
+    return ",\"proxy_power_delta\":" + delta;
+}
+
+// Client: [ id, powered, shorted out, uid, parent uid ] for each bionic when that
+// set changed, else "".  Timers and fake weapons stay here: only the client's own
+// bionics run, and its wielded item already syncs.
+static std::string mp_client_bionics_json()
+{
+    std::string json = "[";
+    for( const bionic &bio : *get_avatar().my_bionics ) {
+        json += std::string( json.size() > 1 ? "," : "" ) + "[\"" + bio.id.str() + "\"," +
+                ( bio.powered ? "1" : "0" ) + "," +
+                ( bio.incapacitated_time > 0_turns ? "1" : "0" ) + "," +
+                std::to_string( bio.get_uid() ) + "," + std::to_string( bio.get_parent_uid() ) + "]";
+    }
+    json += ']';
+    if( json == g_client_bionics_sig_sent ) {
+        return std::string();
+    }
+    mp_log( "[cdda-mp] CLI-BIONICS-SEND: " + json.substr( 0, 600 ) );
+    g_client_bionics_sig_sent = json;
+    return json;
+}
+
+static void mp_pin_proxy_hp_max( npc &proxy, const char *why );
+
+// Host: the list is replaced as a save load does it.  add_bionic() / remove_bionic()
+// would also teach spells, wear integrated armour and mutate; those arrive by their
+// own mirrors.
+static void mp_apply_client_bionics( npc &proxy, const JsonArray &list )
+{
+    bionic_collection fresh;
+    std::string names;
+    for( const JsonValue &bv : list ) {
+        JsonArray entry = bv.get_array();
+        const bionic_id id( entry.get_string( 0 ) );
+        if( !id.is_valid() ) {
+            continue;
+        }
+        bionic bio( id, ' ', entry.get_int( 3 ), entry.get_int( 4 ) );
+        bio.powered = entry.get_int( 1 ) != 0;
+        bio.incapacitated_time = entry.get_int( 2 ) != 0 ? 1_turns : 0_turns;
+        names += ( names.empty() ? "" : " " ) + id.str() + ( bio.powered ? "(on)" : "" );
+        fresh.push_back( bio );
+    }
+    mp_bank_proxy_power( proxy );
+    // deactivate_bionic() on a bionic that is already off only drops the character's
+    // bionic flag cache, which nothing else public does.
+    std::optional<bionic> off;
+    if( !fresh.empty() ) {
+        off = fresh.front();
+    } else if( !proxy.my_bionics->empty() ) {
+        off = proxy.my_bionics->front();
+    }
+    *proxy.my_bionics = fresh;
+    if( off ) {
+        off->powered = false;
+        off->incapacitated_time = 0_turns;
+        proxy.deactivate_bionic( *off );
+    }
+    proxy.invalidate_pseudo_items();
+    proxy.update_bionic_power_capacity();
+    proxy.calc_encumbrance();
+    proxy.recalc_sight_limits();
+    proxy.recalculate_enchantment_cache();
+    mp_pin_proxy_hp_max( proxy, "bionics" );
+    // A smaller capacity clamps the power: that is not the world spending it.
+    g_proxy_power_baseline_mj = mp_power_mj( proxy );
+    mp_log( "[cdda-mp] PROXY-BIONICS: n=" + std::to_string( proxy.my_bionics->size() ) + " [" +
+            names.substr( 0, 600 ) + "]" );
+}
+
+static void mp_apply_client_power( npc &proxy, int64_t power_mj, int64_t max_mj )
+{
+    mp_bank_proxy_power( proxy );
+    if( units::to_millijoule( proxy.get_max_power_level() ) != max_mj ) {
+        proxy.set_max_power_level( units::from_millijoule( max_mj ) );
+    }
+    // The client hasn't heard of the pending change yet.
+    proxy.set_power_level( units::from_millijoule( power_mj + g_proxy_power_pending_mj ) );
+    g_proxy_power_baseline_mj = mp_power_mj( proxy );
+    g_proxy_power_known = true;
+}
+
+// ---------------------------------------------------------------------------
 // Spells and mana: client → proxy mirror.  Stage 1, part 2 of the character
 // ownership table (B4 proper).  The proxy had no known_magic at all
 // (MAGIC-PROXY: spells=0, mana the constructor's default), so everything the host
@@ -5579,6 +5712,7 @@ static void spawn_remote_player( const std::string &name )
     remote->set_value( "mp_proxy", std::string( "1" ) );
     // A fresh proxy carries none of the previous one's mirrored effects.
     g_proxy_mirrored_effects.clear();
+    mp_reset_proxy_bionics();
     mp_log( "[cdda-mp] spawn: remote_player_npc_id=" +
             std::to_string( remote_player_npc_id.get_value() ) +
             " valid=" + std::to_string( remote_player_npc_id.is_valid() ) +
@@ -8336,6 +8470,23 @@ static void handle_remote_action( const std::string &/*name*/, const std::string
                         std::to_string( g_proxy_mirrored_effects.size() ) );
             }
         } catch( const JsonError & ) {}
+    }
+
+    // Bionics when they changed, power every time (see mp_client_bionics_json).
+    if( msg.find( "\"client_power\":" ) != std::string::npos ) {
+        try {
+            JsonValue jv = json_loader::from_string( msg );
+            JsonObject jo = jv.get_object();
+            jo.allow_omitted_members();
+            if( jo.has_array( "client_bionics" ) ) {
+                mp_apply_client_bionics( *remote, jo.get_array( "client_bionics" ) );
+            }
+            JsonArray pw = jo.get_array( "client_power" );
+            mp_apply_client_power( *remote, static_cast<int64_t>( pw.get_float( 0 ) ),
+                                   static_cast<int64_t>( pw.get_float( 1 ) ) );
+        } catch( const JsonError &e ) {
+            mp_log( std::string( "[cdda-mp] client_bionics parse error: " ) + e.what() );
+        }
     }
 
     // Mirror the client's spellbook onto the proxy (see mp_client_spells_json).
@@ -16779,6 +16930,17 @@ static bool apply_one_state_message( const std::string &msg )
             }
         }
 
+        // Bionic power the host's world took from (or gave) our proxy.
+        if( jo.has_member( "proxy_power_delta" ) ) {
+            avatar &av = get_avatar();
+            const int64_t delta = static_cast<int64_t>( jo.get_float( "proxy_power_delta" ) );
+            const int64_t before = mp_power_mj( av );
+            av.mod_power_level( units::from_millijoule( delta ) );
+            mp_log_sampled( "CLI-POWER-DELTA", "delta", 5, "[cdda-mp] CLI-POWER-DELTA: " +
+                            std::to_string( delta ) + " mJ, " + std::to_string( before ) + " -> " +
+                            std::to_string( mp_power_mj( av ) ) );
+        }
+
         // Pain the host inflicted on our proxy.  Only the RISE is applied: both
         // bodies decay pain on their own, and the proxy carries none of our
         // client-local pain sources, so an absolute overwrite would erase those.
@@ -17611,6 +17773,7 @@ void client_process_incoming()
         g_client_effects_sig_sent.clear();
         g_client_effects_actions_since_send = 0;
         g_client_spells_sig_sent.clear();
+        g_client_bionics_sig_sent.clear();
         g_client_hp_max_sig_sent.clear();
         // Immediately follow with our worn-item list and skin tone.
         client_resync_worn();
@@ -18787,6 +18950,13 @@ std::string client_enrich_action( const std::string &json )
         if( !spells_json.empty() ) {
             enriched += ",\"client_spells\":" + spells_json;
         }
+        // Bionics when they changed, power every time — see mp_client_bionics_json().
+        const std::string bionics_json = mp_client_bionics_json();
+        if( !bionics_json.empty() ) {
+            enriched += ",\"client_bionics\":" + bionics_json;
+        }
+        enriched += ",\"client_power\":[" + std::to_string( mp_power_mj( av ) ) + "," +
+                    std::to_string( units::to_millijoule( av.get_max_power_level() ) ) + "]";
         enriched += ",\"client_mana\":" + std::to_string( av.magic->available_mana() );
         mp_log_mana_rate( av, "client" );
         // Needs, every action (five ints): hunger, thirst, sleepiness, stored kcal,
@@ -23829,6 +23999,8 @@ std::string serialize_remote_player_state( bool skip_tile_scan )
            mp_proxy_lost_effects_field( *remote ) +
            // World effects for the client to own (stage 2) and the grabs it's shown.
            mp_world_effects_field( *remote ) +
+           // Bionic power the world drained from (or fed) the proxy.
+           mp_proxy_power_field( *remote ) +
            // MP 2026-08-15 — turns this packet represents. 1 for an ordinary grant;
            // FF_BATCH_TURNS for a batched fast-forward grant, telling the client to
            // tick its activity that many times rather than once.
