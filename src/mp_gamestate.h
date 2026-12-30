@@ -17,6 +17,7 @@ class Character;
 class Creature;
 class item;
 class item_location;
+class item_pocket;
 class monster;
 class player_activity;
 class spell;
@@ -563,6 +564,10 @@ bool is_client_waiting_for_ack();
 // Client: the wait key.  Runs SP pause() on the client's own character and returns
 // the packet to dispatch.
 std::string mp_client_pause_json();
+
+// Host: called just before a grab escape spills `pocket` onto the ground.  When `who`
+// is the partner's proxy, tells the client to drop its own copies of the contents.
+void mp_pre_pocket_spill( const Character &who, const item_pocket &pocket );
 
 // Save the last smash action JSON so it can be re-queued for "keep smashing".
 void client_set_autosmash_json( const std::string &json );

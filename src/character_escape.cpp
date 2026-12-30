@@ -23,6 +23,7 @@
 #include "martialarts.h"
 #include "messages.h"
 #include "monster.h"
+#include "mp_gamestate.h"
 #include "mtype.h"
 #include "output.h"
 #include "pimpl.h"
@@ -269,6 +270,7 @@ bool Character::try_remove_grab( bool attacking )
                                pd[index]->get_name(), sturdiness, chance );
                 // the item is ripped off your character
                 if( sturdiness < chance ) {
+                    cata_mp::mp_pre_pocket_spill( *this, *pd[index] );
                     pd[index]->spill_contents( adjacent_tile() );
                     add_msg_player_or_npc( m_bad,
                                            _( "As you struggle to escape the grab something comes loose and falls to the ground!" ),

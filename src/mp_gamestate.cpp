@@ -39,6 +39,7 @@
 #include "gates.h"
 #include "item.h"
 #include "item_location.h" // step-tool diagnostics log loc.where() / craft placement
+#include "item_pocket.h"
 #include "line.h"
 #include "itype.h"
 #include "json.h"
@@ -3884,6 +3885,106 @@ static std::string mp_client_bionics_json()
     mp_log( "[cdda-mp] CLI-BIONICS-SEND: " + json.substr( 0, 600 ) );
     g_client_bionics_sig_sent = json;
     return json;
+}
+
+// ---------------------------------------------------------------------------
+// Items torn off the proxy in a grab escape.  The host drops the proxy's copies on
+// the ground; without this the client kept its own, duplicating them (2026-12-30).
+// Item uids do not survive the mirror (item_uid's copy makes a new one), so the
+// pocket is named by worn item type and index, and its contents by type.
+void mp_pre_pocket_spill( const Character &who, const item_pocket &pocket )
+{
+    server *srv = get_active_server();
+    if( !srv || !is_hosting() || !remote_player_connected || !is_remote_player( who.getID() ) ) {
+        return;
+    }
+    std::vector<const item *> worn_items;
+    who.worn.inv_dump( worn_items );
+    for( const item *w : worn_items ) {
+        const std::vector<const item_pocket *> pockets = w->get_container_pockets();
+        const auto it = std::find( pockets.begin(), pockets.end(), &pocket );
+        if( it == pockets.end() ) {
+            continue;
+        }
+        std::string items;
+        for( const item *held : pocket.all_items_top() ) {
+            items += ( items.empty() ? "\"" : ",\"" ) + held->typeId().str() + "\"";
+        }
+        const std::string msg = "{\"type\":\"pocket_spill\",\"worn\":\"" + w->typeId().str() +
+                                "\",\"pocket\":" + std::to_string( it - pockets.begin() ) +
+                                ",\"items\":[" + items + "]}";
+        mp_log( "[cdda-mp] POCKET-SPILL-SEND: " + msg.substr( 0, 400 ) );
+        srv->post_broadcast( msg + "\n" );
+        return;
+    }
+    mp_log( "[cdda-mp] POCKET-SPILL-SEND: pocket not found on the proxy's worn items, client not told" );
+}
+
+// Client: remove what the host just dropped on the ground from our own pocket.
+static void mp_apply_pocket_spill( const itype_id &worn_type, int pocket_index,
+                                   const std::vector<itype_id> &types )
+{
+    avatar &av = get_avatar();
+    for( const itype_id &tid : types ) {
+        const item *target = nullptr;
+        std::vector<const item *> worn_items;
+        std::as_const( av.worn ).inv_dump( worn_items );
+        for( const item *w : worn_items ) {
+            if( target || w->typeId() != worn_type ) {
+                continue;
+            }
+            const std::vector<const item_pocket *> pockets = w->get_container_pockets();
+            if( pocket_index < 0 || pocket_index >= static_cast<int>( pockets.size() ) ) {
+                continue;
+            }
+            for( const item *held : pockets[pocket_index]->all_items_top() ) {
+                if( held->typeId() == tid ) {
+                    target = held;
+                    break;
+                }
+            }
+        }
+        const bool in_pocket = target != nullptr;
+        // Moved to another pocket since the last item sync: take it from there, but
+        // never clothes being worn or the item in hand.
+        const std::list<item> removed = av.remove_items_with( [&]( const item & i ) {
+            return in_pocket ? &i == target :
+                   i.typeId() == tid && !av.is_worn( i ) && !av.is_wielding( i );
+        }, 1 );
+        mp_log( "[cdda-mp] POCKET-SPILL-APPLY: " + tid.str() + " from " + worn_type.str() + " pocket " +
+                std::to_string( pocket_index ) + " -> " +
+                ( removed.empty() ? "NOT FOUND" : in_pocket ? "removed" : "removed from elsewhere" ) );
+    }
+    // The host's copy changed without a worn_sync.  Picking the item straight back up
+    // gives the same signature as before the spill, so without this no sync went out
+    // and the host never learned of it (measured 2026-12-30).
+    g_client_worn_baseline.clear();
+    mp_prune_dead_item_ui_refs();
+}
+
+static void mp_handle_pocket_spill( const std::string &msg )
+{
+    try {
+        JsonValue jv = json_loader::from_string( msg );
+        JsonObject jo = jv.get_object();
+        jo.allow_omitted_members();
+        const itype_id worn_type( jo.get_string( "worn" ) );
+        const int pocket_index = jo.get_int( "pocket" );
+        std::vector<itype_id> types;
+        for( const std::string &id : jo.get_string_array( "items" ) ) {
+            types.emplace_back( id );
+        }
+        const auto apply = [worn_type, pocket_index, types]() {
+            mp_apply_pocket_spill( worn_type, pocket_index, types );
+        };
+        if( mp_ui_holds_item_refs() ) {
+            mp_defer_item_apply( apply );
+        } else {
+            apply();
+        }
+    } catch( const std::exception &e ) {
+        mp_log( std::string( "[cdda-mp] POCKET-SPILL-APPLY parse error: " ) + e.what() );
+    }
 }
 
 static void mp_pin_proxy_hp_max( npc &proxy, const char *why );
@@ -16057,6 +16158,11 @@ static bool apply_one_state_message( const std::string &msg )
     // in handle_remote_action().
     if( msg.find( "\"type\":\"intent\"" ) != std::string::npos ) {
         mp_handle_intent_recv( msg );
+        return true;
+    }
+
+    if( msg.find( "\"type\":\"pocket_spill\"" ) != std::string::npos ) {
+        mp_handle_pocket_spill( msg );
         return true;
     }
 
