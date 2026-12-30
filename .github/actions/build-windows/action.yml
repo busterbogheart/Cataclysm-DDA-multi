@@ -17,8 +17,13 @@ outputs:
 runs:
   using: composite
   steps:
+    # Pinned to v2.34.0, not the moving v2 tag. The action ships MSYS2 with a frozen
+    # package index, and MSYS2 is retiring MINGW64: from v2.35.0 (2026-12-16) that
+    # index has no SDL2_image, SDL2_mixer or SDL2_ttf. v2.34.0 is what the last good
+    # release (907e98b62f) used; its packages still download from the MSYS2 archive.
+    # The lasting fix is moving this build to UCRT64.
     - name: Set up MSYS2 / MinGW-w64
-      uses: msys2/setup-msys2@v2
+      uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
       with:
         msystem: MINGW64
         update: false
