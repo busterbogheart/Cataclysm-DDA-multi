@@ -2966,7 +2966,7 @@ bool game::do_regular_action( action_id &act, avatar &player_character,
             // position", which is worth showing the partner just as much as a
             // step is.  No-op when we have a grant.
             cata_mp::mp_stage_intent_action( act );
-            mp_dispatch( "{\"type\":\"action\",\"action\":\"wait\"}" );
+            mp_dispatch( cata_mp::mp_client_pause_json() );
             return true;
         }
         if( act == ACTION_WAIT ) {

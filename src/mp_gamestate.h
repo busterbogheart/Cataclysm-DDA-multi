@@ -560,6 +560,10 @@ void client_mark_action_sent();
 // game loop and by mp_dispatch to avoid double-sending while ack is pending.
 bool is_client_waiting_for_ack();
 
+// Client: the wait key.  Runs SP pause() on the client's own character and returns
+// the packet to dispatch.
+std::string mp_client_pause_json();
+
 // Save the last smash action JSON so it can be re-queued for "keep smashing".
 void client_set_autosmash_json( const std::string &json );
 

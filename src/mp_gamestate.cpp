@@ -3946,6 +3946,42 @@ static void mp_apply_client_power( npc &proxy, int64_t power_mj, int64_t max_mj 
     g_proxy_power_known = true;
 }
 
+// Client: the wait key.  Runs SP's pause() (smother a fire, press on a bleeding
+// wound, work free of webs and snares, martial-arts and channeling pause effects):
+// all client-owned state.  Before, the key only sent the packet and none of that
+// happened.  Grabs live on the host, so the host is asked to try the escape, and
+// only when SP's wait_effects() would have got that far: it handles one thing a turn.
+std::string mp_client_pause_json()
+{
+    avatar &av = get_avatar();
+    const std::string plain = "{\"type\":\"action\",\"action\":\"wait\"}";
+    const int moves = av.get_moves();
+    if( moves <= 0 || is_client_waiting_for_ack() ) {
+        return plain;   // the caller drops it
+    }
+    static const std::array<efftype_id, 5> held_first = { {
+            efftype_id( "downed" ), efftype_id( "beartrap" ), efftype_id( "lightsnare" ),
+            efftype_id( "heavysnare" ), efftype_id( "webbed" )
+        }
+    };
+    static const flag_id flag_impeding( "EFFECT_IMPEDING" );
+    const bool busy = std::any_of( held_first.begin(), held_first.end(),
+    [&av]( const efftype_id & e ) {
+        return av.has_effect( e );
+    } ) || av.has_effect_with_flag( flag_impeding );
+    const bool grabbed = av.has_effect( effect_grabbed );
+    {
+        mp_client_action_scope scope;
+        av.pause();
+    }
+    av.set_moves( moves );   // the dispatch charges the turn
+    if( busy || grabbed ) {
+        mp_log( "[cdda-mp] CLI-PAUSE: worked at an effect, busy=" + std::to_string( busy ) +
+                " grabbed=" + std::to_string( grabbed ) );
+    }
+    return grabbed && !busy ? "{\"type\":\"action\",\"action\":\"wait\",\"escape\":true}" : plain;
+}
+
 // ---------------------------------------------------------------------------
 // Spells and mana: client → proxy mirror.  Stage 1, part 2 of the character
 // ownership table (B4 proper).  The proxy had no known_magic at all
@@ -9268,6 +9304,17 @@ static void handle_remote_action( const std::string &/*name*/, const std::string
         if( mp_log_verbose() ) {
             mp_log( "[cdda-mp] wait recv: ctrl_veh=" + std::to_string( remote->controlling_vehicle ) +
                     " g_remote_moves=" + std::to_string( g_remote_moves ) );
+        }
+        // The wait key while grabbed: SP's pause() ends in wait_effects(), which tries
+        // to break the grab.  Full tile scan after it, since a struggle can spill a
+        // pocket onto the ground.
+        if( msg.find( "\"escape\":true" ) != std::string::npos &&
+            remote->has_effect( effect_grabbed ) ) {
+            const bool freed = remote->try_remove_grab( false );
+            mp_log( "[cdda-mp] PROXY-WAIT-ESCAPE: freed=" + std::to_string( freed ) +
+                    " still_grabbed=" + std::to_string( remote->has_effect( effect_grabbed ) ) );
+            srv_emit_ack( "wait+escape" );
+            return;
         }
         // A wait that carried act_pos gets the full tile scan (any other name
         // than "wait" does): the client needs the area around its new spot.
