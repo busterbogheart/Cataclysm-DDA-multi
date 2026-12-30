@@ -13,6 +13,7 @@
 #include "input_context.h"
 #include "inventory.h"
 #include "magic.h"
+#include "mp_magic.h"
 #include "mutation.h"
 #include "output.h"
 #include "popup.h"
@@ -104,6 +105,8 @@ void avatar::power_mutations()
 {
     std::vector<trait_id> passive;
     std::vector<trait_id> active;
+    // MP: readable while waiting on the partner's turn, but nothing can be switched.
+    const bool mp_browse_only = cata_mp::mp_menu_browse_only( *this, "mutations" );
     for( std::pair<const trait_id, trait_data> &mut : cached_mutations ) {
         if( mut.second.corrupted > 0 ) {
             continue;
@@ -307,6 +310,9 @@ void avatar::power_mutations()
                         type = has_base_trait( active[i] ) ? c_red : c_light_red;
                     }
                 }
+                if( mp_browse_only ) {
+                    type = is_highlighted && tab_mode == mutation_tab_mode::active ? h_dark_gray : c_dark_gray;
+                }
                 // TODO: track resource(s) used and specify
                 mvwputch( wBio, point( second_column, list_start_y + i - scroll_position ),
                           type, td.key );
@@ -446,7 +452,9 @@ void avatar::power_mutations()
                         break;
                     }
                     case mutation_menu_mode::activating: {
-                        if( mut_data.activated ) {
+                        if( mp_browse_only && mut_data.activated ) {
+                            // Greyed out: picking it does nothing, as in the spell menu.
+                        } else if( mut_data.activated ) {
                             if( cached_mutations[mut_id].powered ) {
                                 add_msg_if_player( m_neutral, _( "You stop using your %s." ), mutation_name( mut_data.id ) );
                                 // Reset menu in advance
@@ -622,7 +630,9 @@ void avatar::power_mutations()
                             break;
                         }
                         case mutation_menu_mode::activating: {
-                            if( mut_data.activated ) {
+                            if( mp_browse_only && mut_data.activated ) {
+                                // Greyed out: picking it does nothing, as in the spell menu.
+                            } else if( mut_data.activated ) {
                                 if( cached_mutations[mut_id].powered ) {
                                     add_msg_if_player( m_neutral, _( "You stop using your %s." ), mutation_name( mut_data.id ) );
                                     // Reset menu in advance

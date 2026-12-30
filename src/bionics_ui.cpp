@@ -30,6 +30,7 @@
 #include "item_location.h"
 #include "localized_comparator.h"
 #include "map.h"
+#include "mp_magic.h"
 #include "options.h"
 #include "output.h"
 #include "pimpl.h"
@@ -600,6 +601,8 @@ void avatar::power_bionics()
     sorted_bionics active = filtered_bionics( *my_bionics, TAB_ACTIVE );
     bionic *bio_last = nullptr;
     bionic_tab_mode tab_mode = TAB_ACTIVE;
+    // MP: readable while waiting on the partner's turn, but nothing can be switched.
+    const bool mp_browse_only = cata_mp::mp_menu_browse_only( *this, "bionics" );
 
     //added title_tab_height for the tabbed bionic display
     const int TITLE_HEIGHT = 4;
@@ -739,8 +742,11 @@ void avatar::power_bionics()
                     break;
                 }
                 const bool is_highlighted = cursor == static_cast<int>( i );
-                const nc_color col = get_bionic_text_color( *( *current_bionic_list )[i],
-                                     is_highlighted );
+                nc_color col = get_bionic_text_color( *( *current_bionic_list )[i],
+                                                      is_highlighted );
+                if( mp_browse_only && tab_mode == TAB_ACTIVE ) {
+                    col = is_highlighted ? h_dark_gray : c_dark_gray;
+                }
                 const std::string desc = string_format( "%c %s", ( *current_bionic_list )[i]->invlet,
                                                         build_bionic_powerdesc_string(
                                                                 *( *current_bionic_list )[i], this ).c_str() );
@@ -946,7 +952,9 @@ void avatar::power_bionics()
             const bionic_id &bio_id = tmp->id;
             const bionic_data &bio_data = bio_id.obj();
             if( menu_mode == ACTIVATING ) {
-                if( bio_data.activated ) {
+                if( mp_browse_only && bio_data.activated ) {
+                    // Greyed out: picking it does nothing, as in the spell menu.
+                } else if( bio_data.activated ) {
                     int b = tmp - my_bionics->data();
                     bionic &bio = ( *my_bionics )[b];
                     hide = true;

@@ -1300,15 +1300,21 @@ static constexpr int MP_LONG_CAST_MOVES = 3000;
 // during the cast", and a 30+ turn cast gives a zombie plenty of time to close.
 static constexpr int MP_LONG_CAST_DANGER_RADIUS = 30;
 
-bool mp_spell_menu_browse_only( const Character &who )
+bool mp_menu_browse_only( const Character &who, const char *menu )
 {
     // The same test both locked-action gates in handle_action() use.
     const bool browse = ( is_client_mode() || is_hosting() ) && who.is_avatar() &&
                         who.get_moves() <= 0;
     if( browse ) {
-        mp_log( "[cdda-mp] SPELL-BROWSE: spell menu opened while locked — all entries disabled" );
+        mp_log( std::string( "[cdda-mp] MENU-BROWSE: " ) + menu +
+                " menu opened while locked — nothing can be activated" );
     }
     return browse;
+}
+
+bool mp_spell_menu_browse_only( const Character &who )
+{
+    return mp_menu_browse_only( who, "spell" );
 }
 
 bool mp_confirm_long_cast( const spell &sp, Character &caster )

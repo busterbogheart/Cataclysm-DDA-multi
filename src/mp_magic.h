@@ -286,6 +286,10 @@ bool mp_confirm_long_cast( const spell &sp, Character &caster );
 // known_magic::select_spell() (magic.cpp).
 bool mp_spell_menu_browse_only( const Character &who );
 
+// The same rule for any menu that acts the moment an entry is picked; `menu` names
+// it in the log.  Also used by the bionics and mutations screens.
+bool mp_menu_browse_only( const Character &who, const char *menu );
+
 // Receiver: apply a {"type":"partner_spell",...} packet to our own avatar.
 // Symmetric -- host and client both send and both receive.
 void mp_handle_partner_spell( const std::string &msg );
