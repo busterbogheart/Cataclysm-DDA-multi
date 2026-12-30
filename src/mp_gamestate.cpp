@@ -5833,8 +5833,17 @@ static void spawn_remote_player( const std::string &name )
     // make_shared_fast<npc>() + normalize() never calls setID(), so we must
     // assign one explicitly here. Loaded NPCs may already have a valid id from
     // their save file; assign_npc_id() is safe to call regardless.
-    if( !remote->getID().is_valid() ) {
-        remote->setID( g->assign_npc_id() );
+    //
+    // A loaded one never keeps its saved id.  Nothing reserves that id in the world,
+    // so the next NPC created can be handed the same one.  Measured 2026-12-30: proxy
+    // and a random NPC were both 12; when the proxy died critter_by_id( 12 ) returned
+    // the NPC, so the client was never told it died and became him instead.
+    if( loaded || !remote->getID().is_valid() ) {
+        const character_id saved_id = remote->getID();
+        remote->setID( g->assign_npc_id(), true );
+        mp_log( "[cdda-mp] PROXY-ID: loaded=" + std::to_string( loaded ) + " saved id=" +
+                std::to_string( saved_id.get_value() ) + " -> fresh id=" +
+                std::to_string( remote->getID().get_value() ) );
     }
 
     // Always respawn near the host player regardless of saved position
