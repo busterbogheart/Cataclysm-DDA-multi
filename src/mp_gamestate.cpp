@@ -3987,8 +3987,6 @@ static void mp_handle_pocket_spill( const std::string &msg )
     }
 }
 
-static void mp_pin_proxy_hp_max( npc &proxy, const char *why );
-
 // Host: the list is replaced as a save load does it.  add_bionic() / remove_bionic()
 // would also teach spells, wear integrated armour and mutate; those arrive by their
 // own mirrors.
